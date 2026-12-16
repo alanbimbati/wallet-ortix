@@ -10,7 +10,7 @@ description: |
   - **Adesivo NFC + password**: il seed di un wallet viene cifrato (scrypt + AES-256-GCM), scritto su un adesivo NTAG215, NTAG216 o compatibile e tolto dal telefono. Per firmare servono adesivo e password.
   - **Funzioni da hot wallet**: invio, invio multiplo, scelta delle monete, RBF, CPFP, firma di messaggi e PSBT, payjoin.
   - **Tutto il resto di BlueWallet**: wallet normali, multisig, sola lettura.
-  - Senza Firebase, notifiche push e Bugsnag.
+  - Nessuna analisi, nessun tracciamento, notifiche push disattivate.
 
   **La parte NFC è sperimentale**: la scrittura sugli adesivi è stata appena riscritta e non è ancora confermata su chip reali. Conserva sempre un backup del seed su carta, prova prima con piccole somme e scegli una password lunga: chi legge l'adesivo può provare password offline.
 
@@ -20,7 +20,7 @@ description: |
 
   ---
 
-  **Wallet Ortix** is an unofficial BlueWallet fork with NFC wallets: the phone shows balance and addresses, and signing needs a tap of a Tangem card or ring, or of an NTAG215/216 sticker holding your password-encrypted seed. Sending, coin control, RBF, CPFP, message and PSBT signing and payjoin are supported. No Firebase or Bugsnag. The NFC part is experimental and sticker writing is not yet confirmed on real chips: keep a paper backup of your seed and start with small amounts. arm64 only. Not affiliated with BlueWallet or Tangem.
+  **Wallet Ortix** is an unofficial BlueWallet fork with NFC wallets: the phone shows balance and addresses, and signing needs a tap of a Tangem card or ring, or of an NTAG215/216 sticker holding your password-encrypted seed. Sending, coin control, RBF, CPFP, message and PSBT signing and payjoin are supported. No analytics, no tracking, push notifications off. The NFC part is experimental and sticker writing is not yet confirmed on real chips: keep a paper backup of your seed and start with small amounts. arm64 only. Not affiliated with BlueWallet or Tangem.
 license: MIT
 website: https://ortix.vercel.app/
 tags: [bitcoin, wallet, nfc, tangem, self-custody]

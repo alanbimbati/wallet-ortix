@@ -91,7 +91,7 @@ android {
         applicationId "dev.ortix.wallet"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
+        versionCode 3
         versionName "8.0.5"
         testBuildType System.getProperty('testBuildType', 'debug')
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
@@ -194,6 +194,5 @@ dependencies {
     implementation 'androidx.activity:activity-ktx:1.10.1'
     testImplementation 'junit:junit:4.13.2'
 }
-// Wallet Ortix: no Firebase (push via BlueWallet servers) and no Bugsnag uploads
+// Wallet Ortix: no Firebase (push via BlueWallet servers)
 // apply plugin: 'com.google.gms.google-services'
-// apply plugin: "com.bugsnag.android.gradle"

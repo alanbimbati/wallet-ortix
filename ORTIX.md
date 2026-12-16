@@ -48,7 +48,7 @@ Payjoin: cancelling the second tap still pays, with the original transaction (al
 
 **Branding and privacy:**
 - **Identity:** app name "Wallet Ortix", applicationId `dev.ortix.wallet`.
-- **Third-party services:** the Firebase/Google Services plugin is not applied. Bugsnag is never started, and its gradle plugin is off.
+- **Third-party services:** the Firebase/Google Services plugin is not applied. Bugsnag (crash reports) is removed: no library, no API key. There is no analytics of any kind, so the "Disable Analytics" switch is gone too. Push registration with BlueWallet's servers is off. The app still talks to the Electrum server, the exchange-rate provider and the services the user opens (Lightning/Ark, block explorer).
 
 ## Build
 ```sh

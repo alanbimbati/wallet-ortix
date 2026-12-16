@@ -3,7 +3,6 @@ import React
 import React_RCTAppDelegate
 import ReactAppDependencyProvider
 import UserNotifications
-import Bugsnag
 #if CATALYST_E2E
 import Security
 #endif
@@ -93,15 +92,7 @@ class AppDelegate: RCTAppDelegate, UNUserNotificationCenterDelegate {
             NSLog("[AppDelegate] Do Not Track enabled: set deviceUIDCopy to 'Disabled'")
           
         } else {
-      #if targetEnvironment(macCatalyst)
-      let config = BugsnagConfiguration.loadConfig()
-      config.appType = "macOS"
-      Bugsnag.start(with: config)
-      copyDeviceUID()
-      #else
-      Bugsnag.start()
-      copyDeviceUID()
-      #endif
+            copyDeviceUID()
         }
 
         self.moduleName = "BlueWallet"

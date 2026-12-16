@@ -44,18 +44,6 @@ frameworks; the hook depends on CocoaPods' generated embedding script structure.
 
 ---
 
-## `@bugsnag+react-native+9.1.0.patch`
-
-Removes the package's Android `consumerProguardFiles 'proguard-rules.pro'`
-declaration. The published package does not include that file, and Android
-Gradle Plugin 9 treats the missing consumer rules file as a build error.
-
-Remove when `@bugsnag/react-native` either ships the referenced file or stops
-declaring it. Re-check both the release APK and Android Detox builds after an
-upgrade.
-
----
-
 ## `react-native-background-fetch+4.4.2.patch`
 
 Uses the package's bundled `TSBackgroundFetch.xcframework`, which includes

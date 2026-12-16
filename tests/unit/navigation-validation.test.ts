@@ -102,6 +102,19 @@ describe('navigation validation', () => {
     expect(dependencies.unlockWithBiometrics).toHaveBeenCalledTimes(1);
   });
 
+  it('asks for biometrics before moving a seed to NFC', async () => {
+    const dependencies = createDependencies();
+    dependencies.isBiometricUseEnabled = jest.fn(async () => true);
+    dependencies.unlockWithBiometrics = jest.fn(async () => false);
+    const route = getGuardedRoute(CommonActions.navigate('MoveToNfc', { walletID: 'wallet-1' }));
+
+    expect(route).toEqual({ name: 'MoveToNfc', params: { walletID: 'wallet-1' } });
+    await expect(validateGuardedRoute(route!, dependencies)).resolves.toEqual({ allowed: false });
+
+    dependencies.unlockWithBiometrics = jest.fn(async () => true);
+    await expect(validateGuardedRoute(route!, dependencies)).resolves.toEqual({ allowed: true });
+  });
+
   it('requires an on-chain wallet that can send before opening send details', async () => {
     const dependencies = createDependencies();
 

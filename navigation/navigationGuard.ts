@@ -8,6 +8,7 @@ export const navigationGuardPolicies = {
   ScanLNDInvoice: { walletCapability: 'offchainSend' },
   WalletExport: { biometrics: true },
   WalletXpub: { biometrics: true },
+  MoveToNfc: { biometrics: true },
   ViewEditMultisigCosigners: { biometrics: true },
   ExportMultisigCoordinationSetupRoot: { biometrics: true },
   ReceiveDetails: { walletCapability: 'onchainReceive', walletExportSaved: true },

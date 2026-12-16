@@ -33,7 +33,7 @@ class SettingsModule(reactContext: ReactApplicationContext) : NativeSettingsModu
     @ReactMethod
     override fun initializeDeviceUID(promise: Promise) {
         try {
-            val isDoNotTrackEnabled = sharedPref.getString(DO_NOT_TRACK_KEY, "0") == "1"
+            val isDoNotTrackEnabled = sharedPref.getString(DO_NOT_TRACK_KEY, "1") == "1"
             
             if (isDoNotTrackEnabled) {
                 // Set deviceUIDCopy to "Disabled" if Do Not Track is enabled
@@ -86,7 +86,7 @@ class SettingsModule(reactContext: ReactApplicationContext) : NativeSettingsModu
     @ReactMethod
     override fun getDeviceUID(promise: Promise) {
         try {
-            val isDoNotTrackEnabled = sharedPref.getString(DO_NOT_TRACK_KEY, "0") == "1"
+            val isDoNotTrackEnabled = sharedPref.getString(DO_NOT_TRACK_KEY, "1") == "1"
             
             if (isDoNotTrackEnabled) {
                 promise.resolve("Disabled")
@@ -184,7 +184,7 @@ class SettingsModule(reactContext: ReactApplicationContext) : NativeSettingsModu
     @ReactMethod
     override fun getDoNotTrack(promise: Promise) {
         try {
-            val value = sharedPref.getString(DO_NOT_TRACK_KEY, "0")
+            val value = sharedPref.getString(DO_NOT_TRACK_KEY, "1")
             val enabled = value == "1"
             promise.resolve(enabled)
         } catch (e: Exception) {

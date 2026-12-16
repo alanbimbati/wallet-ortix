@@ -32,7 +32,7 @@ type StickerPayload = {
   d: string;
 };
 
-export const MIN_STICKER_PASSWORD = 10;
+export const MIN_STICKER_PASSWORD = 12;
 
 /**
  * Wallet Ortix: a software HD wallet whose secret was moved to an NFC sticker, encrypted with a password.

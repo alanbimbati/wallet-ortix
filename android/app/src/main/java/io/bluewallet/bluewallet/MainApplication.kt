@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.util.Log
-import com.bugsnag.android.Bugsnag
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
@@ -36,7 +35,7 @@ class MainApplication : Application(), ReactApplication {
             ThemeHelper.updateAllWidgets(this)
         } else if (key == "donottrack") {
             // Handle Do Not Track changes similar to iOS
-            val isEnabled = prefs.getString("donottrack", "0") == "1"
+            val isEnabled = prefs.getString("donottrack", "1") == "1"
             Log.d("MainApplication", "Do Not Track changed to: $isEnabled")
             
             if (isEnabled) {
@@ -51,7 +50,7 @@ class MainApplication : Application(), ReactApplication {
             }
         } else if (key == "deviceUID") {
             // When deviceUID changes, update deviceUIDCopy
-            val isDoNotTrackEnabled = prefs.getString("donottrack", "0") == "1"
+            val isDoNotTrackEnabled = prefs.getString("donottrack", "1") == "1"
             if (!isDoNotTrackEnabled) {
                 val deviceUID = prefs.getString("deviceUID", null)
                 if (deviceUID != null) {
@@ -108,7 +107,6 @@ class MainApplication : Application(), ReactApplication {
         loadReactNative(this)
 
         initializeDeviceUID()
-        initializeBugsnag()
     }
 
     override fun onTerminate() {
@@ -123,19 +121,12 @@ class MainApplication : Application(), ReactApplication {
         }
     }
 
-    private fun initializeBugsnag() {
-        val isDoNotTrackEnabled = sharedPref.getString("donottrack", "0")
-        if (isDoNotTrackEnabled != "1") {
-            Bugsnag.start(this)
-        }
-    }
-
     /**
      * Initialize device UID similar to iOS implementation
      * Uses the same Android ID as react-native-device-info's getUniqueId()
      */
     private fun initializeDeviceUID() {
-        val isDoNotTrackEnabled = sharedPref.getString("donottrack", "0") == "1"
+        val isDoNotTrackEnabled = sharedPref.getString("donottrack", "1") == "1"
         
         if (isDoNotTrackEnabled) {
             val currentCopy = sharedPref.getString("deviceUIDCopy", "")

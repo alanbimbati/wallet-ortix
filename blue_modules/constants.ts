@@ -5,4 +5,4 @@
 export const groundControlUri: string = 'https://groundcontrol.bluewallet.io';
 
 /** bitcoin-payment-push-service base URL, no trailing slash. Empty = disabled. */
-export const arkadePaymentPushUri: string = 'https://electrum2.bluewallet.io:444';
+export const arkadePaymentPushUri: string = ''; // Wallet Ortix: never register payments on BlueWallet's server
