@@ -28,8 +28,17 @@ export default class PayjoinTransaction implements IPayjoinClientWallet {
   private _signedProposal: bitcoin.Psbt | false;
   private _originalTxid: string;
   private _originalBroadcast: boolean;
+  private _externalSigner?: (psbt: bitcoin.Psbt) => Promise<void>;
 
-  constructor(psbt: bitcoin.Psbt, broadcast: (txhex: string) => Promise<true | undefined>, wallet: HDSegwitBech32Wallet) {
+  /**
+   * @param externalSigner signs and finalizes our inputs of the proposal when `wallet` has no keys (NFC wallets)
+   */
+  constructor(
+    psbt: bitcoin.Psbt,
+    broadcast: (txhex: string) => Promise<true | undefined>,
+    wallet: HDSegwitBech32Wallet,
+    externalSigner?: (psbt: bitcoin.Psbt) => Promise<void>,
+  ) {
     this._psbt = psbt;
     this._broadcast = broadcast;
     this._wallet = wallet;
@@ -37,6 +46,7 @@ export default class PayjoinTransaction implements IPayjoinClientWallet {
     this._signedProposal = false;
     this._originalTxid = psbt.extractTransaction().getId();
     this._originalBroadcast = false;
+    this._externalSigner = externalSigner;
   }
 
   createClient(paymentScript: Uint8Array, payjoinUrl: string, payjoinParameters?: PayjoinClientOptionalParameters): PayjoinClient {
@@ -97,8 +107,16 @@ export default class PayjoinTransaction implements IPayjoinClientWallet {
   async getPsbt() {
     // wallet.createTransaction() hands us a finalized psbt; the client needs it signed but not finalized
     const unfinalized = this._psbt.clone();
+    const signedInputs = this._externalSigner && this._psbt.extractTransaction().ins;
     for (const [index, input] of unfinalized.data.inputs.entries()) {
       delete input.finalScriptWitness;
+
+      if (signedInputs) {
+        // no keys here: take back the signature we already have
+        const [signature, pubkey] = signedInputs[index].witness;
+        input.partialSig = [{ signature, pubkey }];
+        continue;
+      }
 
       assert(input.witnessUtxo, 'Internal error: input.witnessUtxo is not set');
       const address = bitcoin.address.fromOutputScript(input.witnessUtxo.script);
@@ -125,6 +143,11 @@ export default class PayjoinTransaction implements IPayjoinClientWallet {
   }
 
   async signPsbt(payjoinPsbt: bitcoin.Psbt) {
+    if (this._externalSigner) {
+      await this._externalSigner(payjoinPsbt);
+      this._signedProposal = payjoinPsbt;
+      return payjoinPsbt;
+    }
     for (const [index, input] of payjoinPsbt.data.inputs.entries()) {
       if (input.finalScriptWitness || input.finalScriptSig) continue; // receiver's input, already finalized
       assert(input.witnessUtxo, 'Internal error: input.witnessUtxo is not set');

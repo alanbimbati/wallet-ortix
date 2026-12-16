@@ -73,6 +73,7 @@ class MainApplication : Application(), ReactApplication {
                     add(SegmentedControlPackage())
                     add(SettingsPackage())
                     add(MenuActionsPackage())
+                    add(dev.ortix.wallet.tangem.TangemNfcPackage())
                 }
 
             override fun getUseDeveloperSupport() = BuildConfig.DEBUG

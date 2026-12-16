@@ -19,6 +19,8 @@ import { WatchOnlyWallet } from './watch-only-wallet';
 import { TaprootWallet } from './taproot-wallet.ts';
 import { HDTaprootWallet } from './hd-taproot-wallet.ts';
 import { LightningArkWallet } from './lightning-ark-wallet.ts';
+import { TangemWallet } from './tangem-wallet';
+import { NfcSeedWallet } from './nfc-seed-wallet';
 
 /**
  * An unspent output as the wallet stores it (`_utxo`, `getUtxo()`, CoinControl).
@@ -179,6 +181,8 @@ export type TWallet =
   | SegwitBech32Wallet
   | SegwitP2SHWallet
   | TaprootWallet
-  | WatchOnlyWallet;
+  | WatchOnlyWallet
+  | TangemWallet
+  | NfcSeedWallet;
 
 export type THDWalletForWatchOnly = HDSegwitBech32Wallet | HDSegwitP2SHWallet | HDLegacyP2PKHWallet | HDTaprootWallet;

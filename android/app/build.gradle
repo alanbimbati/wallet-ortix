@@ -7,6 +7,8 @@ apply plugin: "com.facebook.react"
  * By default you don't need to apply any configuration, just uncomment the lines you need.
  */
 react {
+    // Ortix: compress the JS bundle so an arm64 APK stays under Telegram's 50 MB bot limit
+    enableBundleCompression = true
     /* Folders */
     //   The root of your project, i.e. where "package.json" lives. Default is '../..'
     // root = file("../../")
@@ -79,20 +81,17 @@ android {
         }
     }
 
-    androidResources {
-        noCompress += ["bundle"]
-    }
-
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdkVersion rootProject.ext.compileSdkVersion
 
     namespace "io.bluewallet.bluewallet"
     defaultConfig {
-        applicationId "io.bluewallet.bluewallet"
+        // Wallet Ortix: personal fork of BlueWallet with NFC wallets (Tangem cards/rings, password-encrypted stickers)
+        applicationId "dev.ortix.wallet"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
+        versionCode 2
         versionName "8.0.5"
         testBuildType System.getProperty('testBuildType', 'debug')
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
@@ -112,8 +111,23 @@ android {
         }
     }
 
+    def ortixKeys = new Properties()
+    def ortixKeysFile = rootProject.file("keystore.properties")
+    if (ortixKeysFile.exists()) ortixKeysFile.withInputStream { ortixKeys.load(it) }
+    signingConfigs {
+        ortix {
+            if (ortixKeysFile.exists()) {
+                storeFile file(ortixKeys["storeFile"])
+                storePassword ortixKeys["storePassword"]
+                keyAlias ortixKeys["keyAlias"]
+                keyPassword ortixKeys["keyPassword"]
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (ortixKeysFile.exists()) signingConfig signingConfigs.ortix
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             proguardFile "${rootProject.projectDir}/../node_modules/detox/android/detox/proguard-rules-app.pro"
@@ -160,6 +174,26 @@ dependencies {
 
     implementation 'androidx.appcompat:appcompat:1.8.0'
     implementation 'androidx.constraintlayout:constraintlayout:2.2.2'
+
+    // Wallet Ortix: Tangem SDK core at its last MIT revision (tangem/tangem-sdk-android@3f3599b), built from
+    // ~/Coding/CustodeOrtix/tangem-core, plus its runtime dependencies.
+    implementation files('libs/tangem-core-mit-3f3599b.jar')
+    implementation 'org.jetbrains.kotlin:kotlin-reflect:2.2.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+    implementation 'com.madgag.spongycastle:core:1.58.0.0'
+    implementation 'com.madgag.spongycastle:prov:1.58.0.0'
+    implementation 'net.i2p.crypto:eddsa:0.3.0'
+    implementation 'org.chiachat:kbls:1.0.3'
+    implementation 'com.ionspin.kotlin:bignum:0.3.8'
+    implementation 'com.squareup.retrofit2:retrofit:2.11.0'
+    implementation 'com.squareup.retrofit2:converter-moshi:2.11.0'
+    implementation 'com.squareup.moshi:moshi:1.15.2'
+    implementation 'com.squareup.moshi:moshi-kotlin:1.15.2'
+    implementation 'com.squareup.okhttp3:logging-interceptor:4.12.0'
+    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.7'
+    implementation 'androidx.activity:activity-ktx:1.10.1'
+    testImplementation 'junit:junit:4.13.2'
 }
-apply plugin: 'com.google.gms.google-services'  // Google Services plugin
-apply plugin: "com.bugsnag.android.gradle"
+// Wallet Ortix: no Firebase (push via BlueWallet servers) and no Bugsnag uploads
+// apply plugin: 'com.google.gms.google-services'
+// apply plugin: "com.bugsnag.android.gradle"

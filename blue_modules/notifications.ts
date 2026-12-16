@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, AppStateStatus, EmitterSubscription, Platform } from 'react-native';
-import { getApplicationName, getSystemName, getSystemVersion, getVersion, hasGmsSync, hasHmsSync } from 'react-native-device-info';
+import { getApplicationName, getSystemName, getSystemVersion, getVersion } from 'react-native-device-info';
 import {
   Notification as RNNotification,
   NotificationBackgroundFetchResult,
@@ -291,6 +291,7 @@ export const enqueueTestPushNotification = async (): Promise<void> => {
  * @returns {Promise<object>} Response object from API rest call
  */
 export const majorTomToGroundControl = async (addresses: string[], hashes: string[], txids: string[]) => {
+  if (!isNotificationsCapable) return; // Wallet Ortix: never send addresses to the push server without push.
   console.log('majorTomToGroundControl: Starting notification registration', {
     addressCount: addresses?.length,
     hashCount: hashes?.length,
@@ -630,7 +631,8 @@ const configureNotifications = async (onProcessNotifications?: () => Promise<boo
   }
 };
 
-export const isNotificationsCapable = hasGmsSync() || hasHmsSync() || Platform.OS !== 'android';
+// Wallet Ortix: no Firebase on Android, so no push notifications (and no addresses sent to the push server).
+export const isNotificationsCapable = Platform.OS !== 'android';
 
 export const getPushToken = async (): Promise<TPushToken | null> => {
   try {

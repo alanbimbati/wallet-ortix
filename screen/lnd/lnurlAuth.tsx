@@ -9,6 +9,8 @@ import Button from '../../components/Button';
 import SafeArea from '../../components/SafeArea';
 import { useTheme } from '../../components/themes';
 import selectWallet from '../../helpers/select-wallet';
+import { NfcSeedWallet } from '../../class/wallets/nfc-seed-wallet';
+import { isNfcAbort, unlockNfcSeed } from '../../helpers/ortix-nfc-send';
 import loc from '../../loc';
 import { SuccessView } from '../send/success';
 import { BlueSpacing20, BlueSpacing40 } from '../../components/BlueSpacing';
@@ -78,12 +80,14 @@ const LnurlAuthRequest = () => {
     await new Promise(resolve => setTimeout(resolve, 100)); // sleep to propagate ui, key derivation blocks js thread
     if (!mounted.current) return;
     try {
-      await LN.authenticate(wallet.getLnurlAuthLinkingKey(authParams.domain));
+      const keyHolder = wallet instanceof NfcSeedWallet ? await unlockNfcSeed(wallet) : wallet;
+      await LN.authenticate(keyHolder.getLnurlAuthLinkingKey(authParams.domain));
       if (!mounted.current) return;
       setAuthState(AuthState.SUCCESS);
       setErrMsg('');
     } catch (err) {
       if (!mounted.current) return;
+      if (isNfcAbort(err)) return setAuthState(AuthState.USER_PROMPT);
       console.log('lnurl-auth failed:', err);
       setAuthState(AuthState.ERROR);
       // other error messages are not translated, so only the reason from the service is shown

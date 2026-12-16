@@ -23,10 +23,30 @@ index 5ea984c..ba3f79b 100644
          debug {
              debuggable true
 diff --git a/node_modules/react-native-notifications/lib/android/app/src/main/java/com/wix/reactnativenotifications/fcm/FcmToken.java b/node_modules/react-native-notifications/lib/android/app/src/main/java/com/wix/reactnativenotifications/fcm/FcmToken.java
-index fb1aba4..368f9a8 100644
+index fb1aba4..0580277 100644
 --- a/node_modules/react-native-notifications/lib/android/app/src/main/java/com/wix/reactnativenotifications/fcm/FcmToken.java
 +++ b/node_modules/react-native-notifications/lib/android/app/src/main/java/com/wix/reactnativenotifications/fcm/FcmToken.java
-@@ -88,12 +88,23 @@ public class FcmToken implements IFcmToken {
+@@ -7,6 +7,7 @@ import android.util.Log;
+ import com.facebook.react.ReactApplication;
+ import com.facebook.react.ReactInstanceManager;
+ import com.facebook.react.bridge.ReactContext;
++import com.google.firebase.FirebaseApp;
+ import com.google.firebase.messaging.FirebaseMessaging;
+ import com.wix.reactnativenotifications.BuildConfig;
+ import com.wix.reactnativenotifications.core.JsIOHelper;
+@@ -72,6 +73,11 @@ public class FcmToken implements IFcmToken {
+     }
+ 
+     protected void refreshToken() {
++        // Wallet Ortix ships without Firebase (no google-services.json): skip instead of crashing the app.
++        if (FirebaseApp.getApps(mAppContext).isEmpty()) {
++            Log.w(LOGTAG, "FirebaseApp not initialized, no push token");
++            return;
++        }
+         FirebaseMessaging.getInstance().getToken()
+             .addOnCompleteListener(task -> {
+                 if (!task.isSuccessful()) {
+@@ -88,12 +94,23 @@ public class FcmToken implements IFcmToken {
      }
  
      protected void sendTokenToJS() {

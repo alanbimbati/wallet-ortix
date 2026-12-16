@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="512" height="512">
+<defs>
+    <radialGradient id="glow" cx="54" cy="42" r="24" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7CFC5A" stop-opacity="0.28"/><stop offset="1" stop-color="#7CFC5A" stop-opacity="0"/></radialGradient>
+    <linearGradient id="body" x1="0" y1="59" x2="0" y2="88" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8FD86E"/><stop offset="1" stop-color="#3E9A2E"/></linearGradient>
+    <linearGradient id="clasp" x1="0" y1="65.5" x2="0" y2="80.5" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5BBF45"/><stop offset="1" stop-color="#2E7D23"/></linearGradient>
+    <linearGradient id="leaf" x1="0" y1="38.5" x2="0" y2="49.5" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#A3EC82"/><stop offset="1" stop-color="#5BBF45"/></linearGradient>
+  </defs>
+<circle cx="54" cy="54" r="36" fill="#18181B"/>
+<g transform="translate(0,-8) translate(54,62) scale(0.88) translate(-54,-62)">
+    <circle cx="54" cy="42" r="24" fill="url(#glow)"/>
+    <rect x="28" y="59" width="52" height="29" rx="6" fill="url(#body)" stroke="#0B0B0C" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M80.9,65.5 H66 a4,4 0 0,0 -4,4 v7 a4,4 0 0,0 4,4 H80.9 Z" fill="url(#clasp)" stroke="#0B0B0C" stroke-width="1.8" stroke-linejoin="round"/>
+    <circle cx="67.5" cy="73" r="2.1" fill="#0B0B0C" fill-opacity="0.8"/>
+    <path d="M41.1,69.9 A4.8,4.8 0 0,1 41.1,77.1 M44.2,66.6 A9.2,9.2 0 0,1 44.2,80.4 M47.3,63.3 A13.6,13.6 0 0,1 47.3,83.7" stroke="#0B0B0C" stroke-opacity="0.8" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+    <circle cx="37.5" cy="73.5" r="1.7" fill="#0B0B0C" fill-opacity="0.8"/>
+    <path d="M54,59 C54,54.5 52,51.5 49.5,49.5 M54,59 C54,54.5 56,51.5 58.5,49.5" stroke="#0B0B0C" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <path d="M54,59 C54,54.5 52,51.5 49.5,49.5 M54,59 C54,54.5 56,51.5 58.5,49.5" stroke="#6FCB55" stroke-width="2" stroke-linecap="round" fill="none"/>
+    <path d="M49.5,49.5 Q51.6,38.1 40,38.5 Q37.9,49.9 49.5,49.5 Z" fill="url(#leaf)" stroke="#0B0B0C" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M58.5,49.5 Q56.4,38.1 68,38.5 Q70.1,49.9 58.5,49.5 Z" fill="url(#leaf)" stroke="#0B0B0C" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M48.5,48.1 Q45,44.1 42,40.5 M45.7,44.9 l0.1,-2.6 M45.7,44.9 l-2.6,0.1 M59.5,48.1 Q63,44.1 66,40.5 M62.3,44.9 l-0.1,-2.6 M62.3,44.9 l2.6,0.1" stroke="#0B0B0C" stroke-width="1.1" stroke-linecap="round" fill="none"/>
+    <g fill="#FFFFFF"><circle cx="41.8" cy="39.9" r="0.9"/><circle cx="66.2" cy="39.9" r="0.9"/><circle cx="39.7" cy="45.1" r="0.6"/><circle cx="68.3" cy="45.1" r="0.6"/></g>
+</g></svg>

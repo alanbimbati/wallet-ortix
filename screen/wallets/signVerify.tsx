@@ -32,6 +32,7 @@ import useWalletSubscribe from '../../hooks/useWalletSubscribe.tsx';
 import ActionSheet from '../ActionSheet.ts';
 import { SignVerifyStackParamList } from '../../navigation/SignVerifyStack';
 import { errorMessage } from '../../helpers/errorMessage';
+import { isNfcAbort, isOrtixNfcWallet, signNfcMessage } from '../../helpers/ortix-nfc-send';
 
 const SignVerify = () => {
   const { colors } = useTheme();
@@ -108,10 +109,11 @@ const SignVerify = () => {
     await sleep(10); // wait for loading indicator to appear
     let newSignature;
     try {
-      newSignature = wallet.signMessage(message, address);
+      newSignature = isOrtixNfcWallet(wallet) ? await signNfcMessage(wallet, message, address) : wallet.signMessage(message, address);
       setSignature(newSignature);
       setIsShareVisible(true);
     } catch (e) {
+      if (isNfcAbort(e)) return setLoading(false);
       triggerHapticFeedback(HapticFeedbackTypes.NotificationError);
       presentAlert({ title: loc.errors.error, alertMessage: errorMessage(e) });
     }

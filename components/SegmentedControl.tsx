@@ -36,8 +36,8 @@ const SegmentedControl: React.FC<SegmentedControlProps> = ({ values, selectedInd
         selectedIndex={selectedIndex}
         enabled
         backgroundColor={usePlatformStyle ? undefined : 'transparent'}
-        tintColor={usePlatformStyle ? undefined : '#007AFF'}
-        textColor={usePlatformStyle ? undefined : '#007AFF'}
+        tintColor={usePlatformStyle ? undefined : '#2e7d23'}
+        textColor={usePlatformStyle ? undefined : '#2e7d23'}
         momentary={false}
         style={styles.segmentedControl}
         onChange={handleChange}

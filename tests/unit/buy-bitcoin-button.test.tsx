@@ -3,12 +3,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Linking, StyleSheet } from 'react-native';
 
 import { BitcoinRampButtons } from '../../components/BitcoinRampButtons';
-import {
-  BuyBitcoinButton,
-  MOONPAY_API_KEY,
-  buyBitcoinButtonVariant,
-  resolveBuyBitcoinReceiveAddress,
-} from '../../components/BuyBitcoinButton';
+import { BuyBitcoinButton, buyBitcoinButtonVariant, resolveBuyBitcoinReceiveAddress } from '../../components/BuyBitcoinButton';
 import { SellBitcoinButton, canOfferSellBitcoin } from '../../components/SellBitcoinButton';
 import { Chain } from '../../models/bitcoinUnits';
 
@@ -27,7 +22,7 @@ jest.mock('../../loc', () => ({
     receive: { address_not_found: 'Unable to generate receiving address.' },
     transactions: { open_url_error: 'Unable to open the link.' },
     wallets: {
-      buy_bitcoin: 'Buy Bitcoin',
+      buy_bitcoin: 'Buy on Barattolo P2P',
       sell_bitcoin: 'Sell Bitcoin',
     },
   },
@@ -114,17 +109,15 @@ describe('BuyBitcoinButton', () => {
     jest.restoreAllMocks();
   });
 
-  it('opens moonpay in the external browser with the receive address', async () => {
+  it('opens the Barattolo P2P exchange without sending the receive address', async () => {
     const { getByTestId } = render(<BuyBitcoinButton variant="empty" getReceiveAddress={async () => RECEIVE_ADDRESS} />);
     fireEvent.press(getByTestId('BuyBitcoinButton'));
     await waitFor(() => {
       expect(Linking.openURL).toHaveBeenCalledTimes(1);
     });
     const opened = new URL((Linking.openURL as jest.Mock).mock.calls[0][0]);
-    expect(opened.origin).toBe('https://moonpay-redirect.herokuapp.com');
-    expect(opened.pathname).toBe('/');
-    expect(opened.searchParams.get('apiKey')).toBe(MOONPAY_API_KEY);
-    expect(opened.searchParams.get('walletAddress')).toBe(RECEIVE_ADDRESS);
+    expect(opened.href).toBe('https://barattolo.store/p2p');
+    expect(opened.href).not.toContain(RECEIVE_ADDRESS);
   });
 
   it('does not open the browser when no receive address is available', async () => {
@@ -150,13 +143,13 @@ describe('BuyBitcoinButton', () => {
 
     expect(getReceiveAddress).toHaveBeenCalledTimes(1);
     expect(getByTestId('BuyBitcoinButtonActivity')).toBeTruthy();
-    expect(queryByText('Buy Bitcoin')).toBeNull();
+    expect(queryByText('Buy on Barattolo P2P')).toBeNull();
 
     resolveAddress(RECEIVE_ADDRESS);
     await waitFor(() => {
       expect(Linking.openURL).toHaveBeenCalledTimes(1);
     });
-    expect(await findByText('Buy Bitcoin')).toBeTruthy();
+    expect(await findByText('Buy on Barattolo P2P')).toBeTruthy();
   });
 });
 
@@ -169,18 +162,15 @@ describe('SellBitcoinButton', () => {
     jest.restoreAllMocks();
   });
 
-  it('opens the moonpay sell redirect with the refund address', async () => {
+  it('opens the Barattolo P2P exchange without sending the address', async () => {
     const { getByTestId } = render(<SellBitcoinButton variant="list" getReceiveAddress={async () => RECEIVE_ADDRESS} />);
     fireEvent.press(getByTestId('SellBitcoinButton'));
     await waitFor(() => {
       expect(Linking.openURL).toHaveBeenCalledTimes(1);
     });
     const opened = new URL((Linking.openURL as jest.Mock).mock.calls[0][0]);
-    expect(opened.origin).toBe('https://moonpay-redirect.herokuapp.com');
-    expect(opened.pathname).toBe('/sell');
-    expect(opened.searchParams.get('apiKey')).toBe(MOONPAY_API_KEY);
-    expect(opened.searchParams.get('refundWalletAddress')).toBe(RECEIVE_ADDRESS);
-    expect(opened.searchParams.get('walletAddress')).toBeNull();
+    expect(opened.href).toBe('https://barattolo.store/p2p');
+    expect(opened.href).not.toContain(RECEIVE_ADDRESS);
   });
 });
 
@@ -197,12 +187,12 @@ describe('canOfferSellBitcoin', () => {
 describe('BitcoinRampButtons', () => {
   it('shows only buy when the wallet is empty or cannot sell', () => {
     const empty = render(<BitcoinRampButtons variant="empty" showSell getReceiveAddress={async () => RECEIVE_ADDRESS} />);
-    expect(empty.getByText('Buy Bitcoin')).toBeTruthy();
+    expect(empty.getByText('Buy on Barattolo P2P')).toBeTruthy();
     expect(empty.queryByText('Sell Bitcoin')).toBeNull();
     empty.unmount();
 
     const list = render(<BitcoinRampButtons variant="list" showSell={false} getReceiveAddress={async () => RECEIVE_ADDRESS} />);
-    expect(list.getByText('Buy Bitcoin')).toBeTruthy();
+    expect(list.getByText('Buy on Barattolo P2P')).toBeTruthy();
     expect(list.queryByText('Sell Bitcoin')).toBeNull();
     expect(list.queryByTestId('BuyBitcoinButtonSlot')).toBeNull();
   });
@@ -211,7 +201,7 @@ describe('BitcoinRampButtons', () => {
     const { getByTestId, getByText } = render(
       <BitcoinRampButtons variant="list" showSell getReceiveAddress={async () => RECEIVE_ADDRESS} />,
     );
-    expect(getByText('Buy Bitcoin')).toBeTruthy();
+    expect(getByText('Buy on Barattolo P2P')).toBeTruthy();
     expect(getByText('Sell Bitcoin')).toBeTruthy();
 
     const row = StyleSheet.flatten(getByTestId('BitcoinRampButtons').props.style);

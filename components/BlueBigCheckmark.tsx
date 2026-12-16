@@ -16,7 +16,7 @@ export function BlueBigCheckmark(props: BlueBigCheckmarkProps) {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#ccddf9',
+    backgroundColor: '#d5ecc9',
     width: 120,
     height: 120,
     borderRadius: 60,

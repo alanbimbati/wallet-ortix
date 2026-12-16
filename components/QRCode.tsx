@@ -26,8 +26,8 @@ interface QRCodeProps {
 }
 
 const GRADIENT_ID = 'qrgrad';
-const GRADIENT_STOP_1 = '#0c2550';
-const GRADIENT_STOP_2 = '#1e3a8a';
+const GRADIENT_STOP_1 = '#12330e';
+const GRADIENT_STOP_2 = '#1d4f17';
 const BACKGROUND = '#FFFFFF';
 const LOGO_BACKGROUND = '#FFFFFF';
 

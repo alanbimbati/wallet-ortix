@@ -40,6 +40,7 @@ export type AddWalletStackParamList = {
     searchAccounts: boolean;
   };
   ImportSpeed: undefined;
+  AddOrtixNfc: { label?: string };
   ImportCustomDerivationPath: {
     importText: string;
     password: string | undefined;
@@ -108,8 +109,10 @@ const WalletsAddMultisigVaultKeySheet = lazy(() => import('../screen/wallets/Wal
 const WalletsAddMultisigProvideMnemonicsSheet = lazy(() => import('../screen/wallets/WalletsAddMultisigProvideMnemonicsSheet'));
 const WalletsAddMultisigCosignerXpubSheet = lazy(() => import('../screen/wallets/WalletsAddMultisigCosignerXpubSheet'));
 const ScanQRCode = lazy(() => import('../screen/send/ScanQRCode'));
+const AddOrtixNfc = lazy(() => import('../screen/wallets/AddOrtixNfc'));
 
 const AddComponent = withLazySuspense(WalletsAdd);
+const AddOrtixNfcComponent = withLazySuspense(AddOrtixNfc);
 const ImportWalletDiscoveryComponent = withLazySuspense(ImportWalletDiscovery);
 const ImportCustomDerivationPathComponent = withLazySuspense(ImportCustomDerivationPath);
 const ImportWalletComponent = withLazySuspense(ImportWallet);
@@ -301,6 +304,11 @@ const AddWalletStack = () => {
         options={navigationStyle({ statusBarStyle: 'light', title: loc.wallets.import_derivation_title })(theme)}
       />
       <Stack.Screen name="ImportWallet" component={ImportWalletComponent} options={createImportWalletOptions(theme)} />
+      <Stack.Screen
+        name="AddOrtixNfc"
+        component={AddOrtixNfcComponent}
+        options={navigationStyle({ statusBarStyle: 'light', title: loc.ortix.nfc_title })(theme)}
+      />
       <Stack.Screen
         name="ImportSpeed"
         component={ImportSpeedComponent}

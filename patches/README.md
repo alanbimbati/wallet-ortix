@@ -88,6 +88,11 @@ both lookups in `try/catch`.
 is unsupported` and crashes the app when the FCM push token is
 delivered.
 
+Wallet Ortix also makes `FcmToken.refreshToken()` return early when no
+`FirebaseApp` is initialized: the fork builds without `google-services.json`,
+and the stock code then crashes the app with `IllegalStateException:
+Default FirebaseApp is not initialized` as soon as the module starts.
+
 **Upstream:** https://github.com/wix/react-native-notifications/issues/1071 (open)
 
 Added in BlueWallet PR https://github.com/BlueWallet/BlueWallet/pull/8424

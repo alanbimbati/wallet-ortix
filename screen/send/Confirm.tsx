@@ -23,6 +23,8 @@ import { SendDetailsStackParamList } from '../../navigation/SendDetailsStackPara
 import { ContactList } from '../../class/contact-list';
 import { useStorage } from '../../hooks/context/useStorage';
 import { HDSegwitBech32Wallet } from '../../class/wallets/hd-segwit-bech32-wallet';
+import { isOrtixNfcWallet, signNfcInputs } from '../../helpers/ortix-nfc-send';
+import { segwitBech32Of } from '../../util/segwitBech32Of';
 import { useSettings } from '../../hooks/context/useSettings';
 import { majorTomToGroundControl } from '../../blue_modules/notifications';
 import { errorMessage } from '../../helpers/errorMessage';
@@ -217,7 +219,12 @@ const Confirm: React.FC = () => {
           return;
         }
       } else {
-        const payJoinWallet = new PayjoinTransaction(psbt, (txHex: string) => broadcastTransaction(txHex), wallet as HDSegwitBech32Wallet);
+        const payJoinWallet = new PayjoinTransaction(
+          psbt,
+          (txHex: string) => broadcastTransaction(txHex),
+          segwitBech32Of(wallet) ?? (wallet as HDSegwitBech32Wallet),
+          isOrtixNfcWallet(wallet) ? proposal => signNfcInputs(wallet, proposal) : undefined,
+        );
         if (!paymentScript) {
           throw new Error('Invalid payment script');
         }

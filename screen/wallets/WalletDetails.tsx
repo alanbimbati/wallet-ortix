@@ -19,6 +19,8 @@ import { MultisigHDWallet } from '../../class/wallets/multisig-hd-wallet';
 import { SegwitBech32Wallet } from '../../class/wallets/segwit-bech32-wallet';
 import { SegwitP2SHWallet } from '../../class/wallets/segwit-p2sh-wallet';
 import { WatchOnlyWallet } from '../../class/wallets/watch-only-wallet';
+import { NfcSeedWallet } from '../../class/wallets/nfc-seed-wallet';
+import { isNfcAvailable } from '../../blue_modules/ortix-nfc';
 import { normalizeDerivationPath, validateBip32 } from '../../class/wallet-import';
 import { AbstractHDElectrumWallet } from '../../class/wallets/abstract-hd-electrum-wallet';
 import { LightningCustodianWallet } from '../../class/wallets/lightning-custodian-wallet';
@@ -685,7 +687,7 @@ const WalletDetails: React.FC = () => {
   useScreenMenuActions({
     editWalletName: handleEditWalletName,
     showAddresses:
-      wallet instanceof AbstractHDElectrumWallet || (wallet.type === WatchOnlyWallet.type && wallet.isHd && wallet.isHd())
+      wallet instanceof AbstractHDElectrumWallet || (wallet instanceof WatchOnlyWallet && wallet.isHd && wallet.isHd())
         ? navigateToAddresses
         : undefined,
     showXpub: wallet.allowXpub && wallet.allowXpub() ? navigateToXPub : undefined,
@@ -839,10 +841,10 @@ const WalletDetails: React.FC = () => {
 
             {/* Show addresses & Contacts */}
             {(wallet instanceof AbstractHDElectrumWallet ||
-              (wallet.type === WatchOnlyWallet.type && wallet.isHd && wallet.isHd()) ||
+              (wallet instanceof WatchOnlyWallet && wallet.isHd && wallet.isHd()) ||
               isContactsVisible) && (
               <SettingsSection>
-                {(wallet instanceof AbstractHDElectrumWallet || (wallet.type === WatchOnlyWallet.type && wallet.isHd && wallet.isHd())) && (
+                {(wallet instanceof AbstractHDElectrumWallet || (wallet instanceof WatchOnlyWallet && wallet.isHd && wallet.isHd())) && (
                   <SettingsListItem
                     onPress={navigateToAddresses}
                     title={loc.wallets.details_show_addresses}
@@ -1051,6 +1053,18 @@ const WalletDetails: React.FC = () => {
                   backgroundColor={colors.mainColor}
                   textColor={colors.buttonTextColor}
                 />
+                {NfcSeedWallet.canConvert(wallet) && isNfcAvailable() && (
+                  <>
+                    <BlueSpacing20 />
+                    <SecondButton
+                      onPress={() => navigate('MoveToNfc', { walletID })}
+                      testID="MoveToNfc"
+                      title={loc.ortix.move_button}
+                      backgroundColor={colors.mainColor}
+                      textColor={colors.buttonTextColor}
+                    />
+                  </>
+                )}
                 <BlueSpacing20 />
                 <SecondButton
                   onPress={handleDeleteButtonTapped}

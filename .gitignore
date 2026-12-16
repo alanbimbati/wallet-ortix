@@ -102,3 +102,6 @@ android/app/.project
 fastlane/README.md
 fastlane/report.xml
 ios/BlueWallet.xcodeproj/xcshareddata/xcodecloud/manifest.json
+
+# Wallet Ortix signing (never commit)
+android/keystore.properties

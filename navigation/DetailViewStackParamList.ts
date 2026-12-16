@@ -47,6 +47,7 @@ export type DetailViewStackParamList = {
     headerWalletBalance?: string;
   };
   WalletDetails: { walletID: string };
+  MoveToNfc: { walletID: string };
   TransactionStatus: { hash: string; walletID: string; tx?: Transaction };
   CPFP: {
     wallet: TWallet;

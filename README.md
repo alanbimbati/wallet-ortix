@@ -1,3 +1,16 @@
+# Wallet Ortix
+
+**Unofficial fork of [BlueWallet](https://github.com/BlueWallet/BlueWallet) with NFC wallets (Android).** The phone shows balance and addresses; signing needs a tap:
+
+- **Tangem card or ring:** the key stays in the chip. The app sends the transaction hash and gets back the signature (`SignHashesCommand` in `TangemNfcModule.kt`, `class/wallets/tangem-wallet.ts`).
+- **NFC sticker + password:** the seed is encrypted (scrypt + AES-256-GCM) on an NTAG215/216 or compatible sticker and removed from the phone. While signing, the key is in the phone's memory for a moment: this is not a hardware wallet.
+
+**Experimental.** Keep a paper backup of your seed and use small, everyday amounts; for long-term savings use an air-gapped signer such as [SeedSigner](https://seedsigner.com). Not affiliated with BlueWallet or Tangem.
+
+Install: Zapstore, `dev.ortix.wallet`. How it works, build and licences: [ORTIX.md](ORTIX.md). Tangem SDK core source (last MIT revision): [tangem-core/](tangem-core). The original README follows.
+
+---
+
 # BlueWallet - A Bitcoin & Lightning Wallet
 
 [![GitHub tag](https://img.shields.io/badge/dynamic/json.svg?url=https://raw.githubusercontent.com/BlueWallet/BlueWallet/master/package.json&query=$.version&label=Version)](https://github.com/BlueWallet/BlueWallet)

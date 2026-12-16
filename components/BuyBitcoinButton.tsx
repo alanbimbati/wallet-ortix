@@ -10,8 +10,10 @@ export type { BuyBitcoinButtonVariant };
 /** Matches ReceiveDetails: don't wait on a full gap-limit Electrum scan before showing an address. */
 export const BUY_BITCOIN_ADDRESS_TIMEOUT_MS = 1000;
 
-export const buyBitcoinUrl = (address: string): string =>
-  `https://moonpay-redirect.herokuapp.com/?apiKey=${MOONPAY_API_KEY}&walletAddress=${address}`;
+/** Wallet Ortix: buying goes to Barattolo's peer-to-peer exchange (no KYC); no address is sent. */
+export const BARATTOLO_P2P_URL = 'https://barattolo.store/p2p';
+
+export const buyBitcoinUrl = (_address: string): string => BARATTOLO_P2P_URL;
 
 /** ISO 3166-1 alpha-2 codes where Buy Bitcoin stays hidden. */
 export const BUY_BITCOIN_HIDDEN_COUNTRIES = new Set<string>(['GB']);

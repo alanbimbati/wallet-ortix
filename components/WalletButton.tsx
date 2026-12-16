@@ -42,6 +42,12 @@ const buttonDetails: Record<string, ButtonDetails> = {
     explain: loc.wallets.add_lightning_explain,
     borderColorActive: 'lnborderColor',
   },
+  OrtixNfc: {
+    image: require('../img/addWallet/nfc.png'),
+    title: loc.ortix.add_button_title,
+    explain: loc.ortix.add_button_explain,
+    borderColorActive: 'ortixGreen',
+  },
   LightningArk: {
     image: require('../img/addWallet/lightning.png'),
     title: loc.wallets.add_lightning,

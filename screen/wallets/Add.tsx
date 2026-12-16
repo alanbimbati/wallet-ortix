@@ -16,6 +16,7 @@ import Button from '../../components/Button';
 import Icon from '../../components/Icon';
 import { useTheme } from '../../components/themes';
 import WalletButton from '../../components/WalletButton';
+import { isNfcAvailable } from '../../blue_modules/ortix-nfc';
 import loc from '../../loc';
 import { Chain } from '../../models/bitcoinUnits';
 import { useStorage } from '../../hooks/context/useStorage';
@@ -360,6 +361,10 @@ const WalletsAdd: React.FC = () => {
     navigate('ImportWallet');
   };
 
+  const navigateToOrtixNfc = () => {
+    navigate('AddOrtixNfc', { label: label.trim() });
+  };
+
   const handleOnVaultButtonPressed = () => {
     Keyboard.dismiss();
     confirmResetEntropy(ButtonSelected.VAULT);
@@ -428,6 +433,15 @@ const WalletsAdd: React.FC = () => {
             onPress={handleOnVaultButtonPressed}
             size={styles.button}
           />
+          {isNfcAvailable() ? (
+            <WalletButton
+              buttonType="OrtixNfc"
+              testID="ActivateOrtixNfcButton"
+              active={false}
+              onPress={navigateToOrtixNfc}
+              size={styles.button}
+            />
+          ) : null}
           {backdoorPressed >= 20 ? (
             <WalletButton
               buttonType="LightningArk"

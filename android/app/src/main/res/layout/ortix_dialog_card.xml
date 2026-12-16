@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:gravity="center_horizontal"
+    android:paddingStart="24dp" android:paddingEnd="24dp" android:paddingTop="24dp" android:paddingBottom="28dp">
+    <ImageView android:id="@+id/ortixSheetIcon" android:layout_width="64dp" android:layout_height="64dp"
+        android:src="@drawable/ortix_ic_tap" android:contentDescription="@null" />
+    <TextView android:id="@+id/ortixSheetTitle" style="@style/Ortix.Title" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:layout_marginTop="12dp" android:gravity="center" />
+    <TextView android:id="@+id/ortixSheetBody" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" android:gravity="center" android:textSize="15sp"
+        android:textColor="@color/ortix_text_muted" android:lineSpacingMultiplier="1.15" />
+    <ProgressBar android:id="@+id/ortixSheetProgress" android:layout_width="40dp" android:layout_height="40dp"
+        android:layout_marginTop="16dp" android:indeterminateTint="@color/ortix_accent" android:visibility="gone" />
+    <EditText android:id="@+id/ortixSheetCode" style="@style/Ortix.Field" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="16dp" android:hint="Codice di accesso"
+        android:imeOptions="actionDone" android:importantForAutofill="no" android:visibility="gone" />
+    <Button android:id="@+id/ortixSheetOk" style="@style/Ortix.Button.Accent" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="Continua" android:visibility="gone" />
+    <Button android:id="@+id/ortixSheetCancel" style="@style/Ortix.Button.Outline" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Annulla" />
+</LinearLayout>

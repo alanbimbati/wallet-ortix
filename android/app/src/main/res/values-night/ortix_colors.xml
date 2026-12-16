@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ortix_surface">#18181b</color>
+    <color name="ortix_accent">#5bbf45</color>
+    <color name="ortix_on_accent">#09090b</color>
+    <color name="ortix_text">#fafafa</color>
+    <color name="ortix_text_muted">#a1a1aa</color>
+    <color name="ortix_border">#3f3f46</color>
+    <color name="ortix_tab_bg">#111113</color>
+    <color name="ortix_danger">#f97066</color>
+</resources>

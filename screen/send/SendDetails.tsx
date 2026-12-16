@@ -58,8 +58,9 @@ import { CommonToolTipActions, ToolTipAction } from '../../typings/CommonToolTip
 import ActionSheet from '../ActionSheet';
 import { isCancel, pickTransaction } from '../../blue_modules/fs';
 import { Measure } from '../../class/measure';
-import { isWatchOnlySegwitBech32 } from '../../util/isWatchOnlySegwitBech32';
+import { segwitBech32Of } from '../../util/segwitBech32Of';
 import { errorMessage } from '../../helpers/errorMessage';
+import { createNfcSignedTransaction, isNfcAbort, isOrtixNfcWallet, signNfcPsbt } from '../../helpers/ortix-nfc-send';
 
 interface IPaymentDestinations {
   address: string; // btc address or payment code
@@ -316,10 +317,7 @@ const SendDetails = () => {
 
     setParams({
       ...(walletActuallyChanged ? { utxos: null } : {}),
-      isTransactionReplaceable:
-        wallet.type === HDSegwitBech32Wallet.type || isWatchOnlySegwitBech32(wallet)
-          ? (routeParams.isTransactionReplaceable ?? true)
-          : undefined,
+      isTransactionReplaceable: segwitBech32Of(wallet) ? (routeParams.isTransactionReplaceable ?? true) : undefined,
     });
     prevWalletIdForCoinResetRef.current = currentId;
 
@@ -626,6 +624,7 @@ const SendDetails = () => {
       await createPsbtTransaction();
     } catch (Err) {
       setIsLoading(false);
+      if (isNfcAbort(Err)) return;
       presentAlert({ title: loc.errors.error, message: errorMessage(Err) });
       console.log(Err);
       triggerHapticFeedback(HapticFeedbackTypes.NotificationError);
@@ -665,16 +664,11 @@ const SendDetails = () => {
     const targetsOrig = JSON.parse(JSON.stringify(targets));
     // preserving original since it will be mutated
 
+    const sequence = isTransactionReplaceable ? HDSegwitBech32Wallet.defaultRBFSequence : HDSegwitBech32Wallet.finalRBFSequence;
     // without forcing `HDSegwitBech32Wallet` i had a weird ts error, complaining about last argument (fp)
-    const { tx, outputs, psbt, fee } = (wallet as HDSegwitBech32Wallet).createTransaction(
-      lutxo,
-      targets,
-      requestedSatPerByte,
-      change,
-      isTransactionReplaceable ? HDSegwitBech32Wallet.defaultRBFSequence : HDSegwitBech32Wallet.finalRBFSequence,
-      false,
-      0,
-    );
+    const { tx, outputs, psbt, fee } = isOrtixNfcWallet(wallet)
+      ? await createNfcSignedTransaction(wallet, lutxo, targets, requestedSatPerByte, change, sequence)
+      : (wallet as HDSegwitBech32Wallet).createTransaction(lutxo, targets, requestedSatPerByte, change, sequence, false, 0);
 
     if (tx && routeParams.launchedBy && psbt) {
       console.warn('navigating back to ', routeParams.launchedBy);
@@ -735,7 +729,8 @@ const SendDetails = () => {
       targets: targetsOrig,
       recipients,
       satoshiPerByte: requestedSatPerByte,
-      payjoinUrl,
+      // payjoin takes a second tap, to sign the proposal of the receiver
+      payjoinUrl: isOrtixNfcWallet(wallet) && !segwitBech32Of(wallet) ? undefined : payjoinUrl,
       payjoinAddress,
       payjoinDisableOutputSubstitution,
       psbt,
@@ -907,8 +902,9 @@ const SendDetails = () => {
       let psbt;
       try {
         psbt = bitcoin.Psbt.fromBase64(psbtBase64);
-        tx = (wallet as MultisigHDWallet).cosignPsbt(psbt).tx;
+        tx = isOrtixNfcWallet(wallet) ? await signNfcPsbt(wallet, psbt) : (wallet as MultisigHDWallet).cosignPsbt(psbt).tx;
       } catch (e) {
+        if (isNfcAbort(e)) return;
         console.log(e);
         presentAlert({ title: loc.errors.error, message: errorMessage(e) });
         return;
@@ -920,9 +916,10 @@ const SendDetails = () => {
 
       // we need to remove change address from recipients, so that Confirm screen show more accurate info
       const changeAddresses: string[] = [];
-      if (wallet instanceof AbstractHDElectrumWallet) {
-        for (let c = 0; c < wallet.next_free_change_address_index + wallet.gap_limit; c++) {
-          changeAddresses.push(wallet._getInternalAddressByIndex(c));
+      const hd = isOrtixNfcWallet(wallet) ? wallet._hdWalletInstance : wallet;
+      if (hd instanceof AbstractHDElectrumWallet) {
+        for (let c = 0; c < hd.next_free_change_address_index + hd.gap_limit; c++) {
+          changeAddresses.push(hd._getInternalAddressByIndex(c));
         }
       }
       const recipients = psbt.txOutputs
@@ -1184,7 +1181,7 @@ const SendDetails = () => {
       {
         ...CommonToolTipActions.AllowRBF,
         menuState: isTransactionReplaceable,
-        hidden: !((wallet.type === HDSegwitBech32Wallet.type || isWatchOnlySegwitBech32(wallet)) && isTransactionReplaceable !== undefined),
+        hidden: !(segwitBech32Of(wallet) && isTransactionReplaceable !== undefined),
       },
     ];
     walletActions.push(rbfAction);

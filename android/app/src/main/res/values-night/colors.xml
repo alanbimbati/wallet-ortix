@@ -12,6 +12,6 @@
     <color name="foreground_color">#ffffff</color>
     <color name="alternative_text_color">#9aa0aa</color>
     <color name="ripple_color">#1Affffff</color>
-    <color name="ripple_color_selected">#1A0A84FF</color>
+    <color name="ripple_color_selected">#1A5bbf45</color>
 </resources>
 

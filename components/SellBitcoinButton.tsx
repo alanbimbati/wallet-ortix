@@ -1,11 +1,11 @@
 import React from 'react';
 
 import loc from '../loc';
-import { BuyBitcoinButtonVariant, MOONPAY_API_KEY, MoonPayRampButton } from './MoonPayRampButton';
+import { BARATTOLO_P2P_URL } from './BuyBitcoinButton';
+import { BuyBitcoinButtonVariant, MoonPayRampButton } from './MoonPayRampButton';
 
-/** MoonPay sell widget. The redirect defaults baseCurrencyCode to btc when only a refund address is sent. */
-export const sellBitcoinUrl = (address: string): string =>
-  `https://moonpay-redirect.herokuapp.com/sell?apiKey=${MOONPAY_API_KEY}&refundWalletAddress=${address}`;
+/** Wallet Ortix: selling also goes to Barattolo's peer-to-peer exchange; no address is sent. */
+export const sellBitcoinUrl = (_address: string): string => BARATTOLO_P2P_URL;
 
 /**
  * Off-ramp needs a spendable on-chain balance and a wallet that can send.

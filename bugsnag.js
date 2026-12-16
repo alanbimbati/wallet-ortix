@@ -10,6 +10,8 @@ const DO_NOT_TRACK_KEY = 'donottrack';
     const doNotTrack = await DefaultPreference.get(DO_NOT_TRACK_KEY);
     if (doNotTrack === '1') return;
 
+    // Wallet Ortix: crash reports would go to BlueWallet's Bugsnag account, so they stay off in this fork.
+    if (doNotTrack !== 'ortix') return;
     Bugsnag.start();
   } catch (error) {
     // Never let analytics setup crash the app.

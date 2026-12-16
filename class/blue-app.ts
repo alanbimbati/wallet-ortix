@@ -25,6 +25,8 @@ import { SegwitP2SHWallet } from './wallets/segwit-p2sh-wallet';
 import { SLIP39LegacyP2PKHWallet, SLIP39SegwitBech32Wallet, SLIP39SegwitP2SHWallet } from './wallets/slip39-wallets';
 import { ExtendedTransaction, Transaction, TWallet } from './wallets/types';
 import { WatchOnlyWallet } from './wallets/watch-only-wallet';
+import { TangemWallet } from './wallets/tangem-wallet';
+import { NfcSeedWallet } from './wallets/nfc-seed-wallet';
 import { getLNDHub } from '../helpers/lndHub';
 import { LightningArkWallet } from './wallets/lightning-ark-wallet.ts';
 import { hexToUint8Array, uint8ArrayToHex } from '../blue_modules/uint8array-extras';
@@ -423,6 +425,14 @@ export class BlueApp {
             if (unserializedWallet.isHd() && !unserializedWallet.isXpubValid()) {
               continue;
             }
+            break;
+          case TangemWallet.type:
+            unserializedWallet = TangemWallet.fromJson(key);
+            unserializedWallet.init();
+            break;
+          case NfcSeedWallet.type:
+            unserializedWallet = NfcSeedWallet.fromJson(key);
+            unserializedWallet.init();
             break;
           case HDLegacyP2PKHWallet.type:
             unserializedWallet = HDLegacyP2PKHWallet.fromJson(key);

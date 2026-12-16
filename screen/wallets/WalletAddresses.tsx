@@ -128,7 +128,7 @@ const WalletAddresses: React.FC = () => {
   const wallet = wallets.find(w => w.getID() === walletID);
 
   const balanceUnit = wallet?.getPreferredBalanceUnit() ?? BitcoinUnit.BTC;
-  const isWatchOnly = wallet?.type === WatchOnlyWallet.type;
+  const isWatchOnly = wallet instanceof WatchOnlyWallet;
   const walletInstance = isWatchOnly ? wallet._hdWalletInstance : wallet;
   const allowSignVerifyMessage = (wallet && 'allowSignVerifyMessage' in wallet && wallet.allowSignVerifyMessage()) ?? false;
 

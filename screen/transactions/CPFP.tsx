@@ -7,7 +7,7 @@ import triggerHapticFeedback, { HapticFeedbackTypes } from '../../blue_modules/h
 import BlueCard from '../../components/BlueCard';
 import BlueText from '../../components/BlueText';
 import { HDSegwitBech32Transaction, TxVerificationError } from '../../class/hd-segwit-bech32-transaction';
-import { HDSegwitBech32Wallet } from '../../class/wallets/hd-segwit-bech32-wallet';
+import { WatchOnlyWallet } from '../../class/wallets/watch-only-wallet';
 import presentAlert, { AlertType } from '../../components/Alert';
 import Button from '../../components/Button';
 import TxHex from '../../components/TxHex';
@@ -24,6 +24,8 @@ import { errorMessage } from '../../helpers/errorMessage';
 import { TWallet } from '../../class/wallets/types';
 import { DetailViewStackParamList } from '../../navigation/DetailViewStackParamList';
 import { isWatchOnlySegwitBech32 } from '../../util/isWatchOnlySegwitBech32';
+import { segwitBech32Of } from '../../util/segwitBech32Of';
+import { isNfcAbort, isOrtixNfcWallet, signNfcPsbt } from '../../helpers/ortix-nfc-send';
 
 const styles = StyleSheet.create({
   root: {
@@ -139,7 +141,9 @@ export const FeeBumpScreen: React.FC<FeeBumpScreenProps> = ({
     if (newFeeRate === undefined || !(newFeeRate > feeRate)) return;
     setIsLoading(true);
     try {
-      const { tx: newTx, psbt } = await createTx(tx, newFeeRate);
+      const created = await createTx(tx, newFeeRate);
+      const { psbt } = created;
+      const newTx = isOrtixNfcWallet(wallet) && psbt ? await signNfcPsbt(wallet, psbt) : created.tx;
 
       // watch-only wallets with enabled HW wallet support have different flow. we have to show PSBT to user as QR code
       // so he can scan it and sign it. then we have to scan it back from user (via camera and QR code), and ask
@@ -166,6 +170,7 @@ export const FeeBumpScreen: React.FC<FeeBumpScreenProps> = ({
       setIsLoading(false);
     } catch (e) {
       setIsLoading(false);
+      if (isNfcAbort(e)) return;
       presentAlert({ message: loc.errors.error + ': ' + errorMessage(e) });
     }
   };
@@ -250,17 +255,14 @@ export const FeeBumpScreen: React.FC<FeeBumpScreenProps> = ({
 };
 
 export const getRBFTransaction = (wallet: TWallet, txid: string): HDSegwitBech32Transaction | undefined => {
-  if (isWatchOnlySegwitBech32(wallet)) {
-    return new HDSegwitBech32Transaction(null, txid, wallet._hdWalletInstance, wallet.getMasterFingerprint());
-  }
-  if (wallet.type === HDSegwitBech32Wallet.type) {
-    return new HDSegwitBech32Transaction(null, txid, wallet);
-  }
+  const hd = segwitBech32Of(wallet);
+  if (!hd) return;
+  return new HDSegwitBech32Transaction(null, txid, hd, wallet instanceof WatchOnlyWallet ? wallet.getMasterFingerprint() : undefined);
 };
 
 const getCPFPTransaction = async (wallet: TWallet, txid: string) => {
-  if (wallet.type !== HDSegwitBech32Wallet.type) return;
-  const tx = new HDSegwitBech32Transaction(null, txid, wallet);
+  const tx = isWatchOnlySegwitBech32(wallet) ? undefined : getRBFTransaction(wallet, txid);
+  if (!tx) return;
   if ((await tx.isToUsTransaction()) && (await tx.getRemoteConfirmationsNum()) === 0) return tx;
 };
 

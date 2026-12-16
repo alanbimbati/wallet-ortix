@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wallet Ortix: palette of the NFC card sheet (zinc + green). -->
+<resources>
+    <color name="ortix_surface">#ffffff</color>
+    <color name="ortix_accent">#2e7d23</color>
+    <color name="ortix_on_accent">#ffffff</color>
+    <color name="ortix_text">#18181b</color>
+    <color name="ortix_text_muted">#52525b</color>
+    <color name="ortix_border">#d7ddd0</color>
+    <color name="ortix_tab_bg">#fbfcf9</color>
+    <color name="ortix_danger">#b42318</color>
+</resources>

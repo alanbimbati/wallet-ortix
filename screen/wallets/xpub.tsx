@@ -18,6 +18,7 @@ import { useSettings } from '../../hooks/context/useSettings';
 import { BlueSpacing20 } from '../../components/BlueSpacing';
 import { WalletDescriptor } from '../../class/wallet-descriptor.ts';
 import { DetailViewStackParamList } from '../../navigation/DetailViewStackParamList';
+import { isOrtixNfcWallet } from '../../helpers/ortix-nfc-send';
 import { isIOS26OrHigher } from '../../blue_modules/environment';
 
 type WalletXpubRouteProp = RouteProp<DetailViewStackParamList, 'WalletXpub'>;
@@ -57,7 +58,14 @@ const WalletXpub: React.FC = () => {
             if (walletXpub && xpub !== walletXpub) {
               navigation.setParams({ xpub: walletXpub });
             }
-            descriptor = WalletDescriptor.fromWallet(wallet);
+            descriptor = isOrtixNfcWallet(wallet)
+              ? WalletDescriptor.getDescriptor(
+                  wallet.getMasterFingerprintHex(),
+                  wallet.getDerivationPath()!,
+                  wallet.getXpub(),
+                  wallet._hdWalletInstance!.segwitType ?? 'p2pkh',
+                )
+              : WalletDescriptor.fromWallet(wallet);
           }
         } catch (_) {}
 

@@ -13,6 +13,8 @@ import { SLIP39LegacyP2PKHWallet, SLIP39SegwitBech32Wallet, SLIP39SegwitP2SHWall
 import { WatchOnlyWallet } from './wallets/watch-only-wallet';
 import { TaprootWallet } from './wallets/taproot-wallet.ts';
 import { LightningArkWallet } from './wallets/lightning-ark-wallet.ts';
+import { TangemWallet } from './wallets/tangem-wallet';
+import { NfcSeedWallet } from './wallets/nfc-seed-wallet';
 
 export default class WalletGradient {
   static hdSegwitP2SHWallet: string[] = ['#007AFF', '#0040FF'];
@@ -27,6 +29,9 @@ export default class WalletGradient {
   static defaultGradients: string[] = ['#B770F6', '#9013FE'];
   static lightningCustodianWallet: string[] = ['#F1AA07', '#FD7E37']; // Corrected property with missing colors
   static aezeedWallet: string[] = ['#8584FF', '#5351FB'];
+  // Wallet Ortix greens
+  static tangemWallet: string[] = ['#5bbf45', '#2e7d23'];
+  static nfcSeedWallet: string[] = ['#3f9a32', '#1d4f17'];
 
   static createWallet = () => {
     return WalletGradient.defaultGradients[0];
@@ -69,6 +74,12 @@ export default class WalletGradient {
         break;
       case HDAezeedWallet.type:
         gradient = WalletGradient.aezeedWallet;
+        break;
+      case TangemWallet.type:
+        gradient = WalletGradient.tangemWallet;
+        break;
+      case NfcSeedWallet.type:
+        gradient = WalletGradient.nfcSeedWallet;
         break;
       case LightningArkWallet.type:
       case LightningCustodianWallet.type:

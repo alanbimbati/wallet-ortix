@@ -125,7 +125,8 @@ class SegmentedControl @JvmOverloads constructor(
             val selectedBgColor = tintColorProp ?: ContextCompat.getColor(context, R.color.button_background_color)
             val unselectedBgColor = backgroundColorProp ?: ContextCompat.getColor(context, R.color.button_disabled_background_color)
             val resolvedTextColor = textColorProp ?: ContextCompat.getColor(context, R.color.button_text_color)
-            val selectedTextColor = resolvedTextColor
+            // Wallet Ortix: on a custom tint the selected label was the tint color itself, i.e. invisible.
+            val selectedTextColor = if (tintColorProp != null) android.graphics.Color.WHITE else resolvedTextColor
             val unselectedTextColor = textColorProp ?: ContextCompat.getColor(context, R.color.button_disabled_text_color)
             val borderColor = ContextCompat.getColor(context, R.color.form_border_color)
             val rippleColor = ContextCompat.getColor(context, R.color.ripple_color)

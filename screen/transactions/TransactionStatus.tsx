@@ -49,6 +49,7 @@ import { BitcoinUnit } from '../../models/bitcoinUnits';
 import { DetailViewStackParamList } from '../../navigation/DetailViewStackParamList';
 import { isOnChainTransaction, resolveTxDisplayState } from '../../blue_modules/transactionDisplayState';
 import { isWatchOnlySegwitBech32 } from '../../util/isWatchOnlySegwitBech32';
+import { segwitBech32Of } from '../../util/segwitBech32Of';
 import { AbstractHDElectrumWallet } from '../../class/wallets/abstract-hd-electrum-wallet';
 
 dayjs.extend(relativeTime);
@@ -760,7 +761,7 @@ const TransactionStatus: React.FC = () => {
       return setIsCPFPPossible(ButtonStatus.NotPossible);
     }
 
-    const cpfbTx = new HDSegwitBech32Transaction(null, tx.hash, wallet as HDSegwitBech32Wallet);
+    const cpfbTx = new HDSegwitBech32Transaction(null, tx.hash, segwitBech32Of(wallet) ?? (wallet as HDSegwitBech32Wallet));
 
     if ((await cpfbTx.isToUsTransaction()) && (await cpfbTx.getRemoteConfirmationsNum()) === 0) {
       return setIsCPFPPossible(ButtonStatus.Possible);
@@ -777,12 +778,7 @@ const TransactionStatus: React.FC = () => {
       return setIsRBFBumpFeePossible(ButtonStatus.NotPossible);
     }
 
-    let rbfTx: HDSegwitBech32Transaction;
-    if (isWatchOnlySegwitBech32(wallet)) {
-      rbfTx = new HDSegwitBech32Transaction(null, tx.hash, wallet._hdWalletInstance);
-    } else {
-      rbfTx = new HDSegwitBech32Transaction(null, tx.hash, wallet as HDSegwitBech32Wallet);
-    }
+    const rbfTx = new HDSegwitBech32Transaction(null, tx.hash, segwitBech32Of(wallet) ?? (wallet as HDSegwitBech32Wallet));
     if (
       (await rbfTx.isOurTransaction()) &&
       (await rbfTx.getRemoteConfirmationsNum()) === 0 &&
@@ -803,12 +799,7 @@ const TransactionStatus: React.FC = () => {
       return setIsRBFCancelPossible(ButtonStatus.NotPossible);
     }
 
-    let rbfTx: HDSegwitBech32Transaction;
-    if (isWatchOnlySegwitBech32(wallet)) {
-      rbfTx = new HDSegwitBech32Transaction(null, tx.hash, wallet._hdWalletInstance);
-    } else {
-      rbfTx = new HDSegwitBech32Transaction(null, tx.hash, wallet as HDSegwitBech32Wallet);
-    }
+    const rbfTx = new HDSegwitBech32Transaction(null, tx.hash, segwitBech32Of(wallet) ?? (wallet as HDSegwitBech32Wallet));
     if (
       (await rbfTx.isOurTransaction()) &&
       (await rbfTx.getRemoteConfirmationsNum()) === 0 &&

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wallet Ortix: a green wallet with NFC waves and a clasp, sprouting Ortix's two leaves. Source: ortix-icon/icon.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="62" android:scaleX="0.88" android:scaleY="0.88" android:translateY="-8">
+        <path android:pathData="M30,42 a24,24 0 1,0 48,0 a24,24 0 1,0 -48,0"><aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="54" android:centerY="42" android:gradientRadius="24" android:startColor="#477CFC5A" android:endColor="#007CFC5A" /></aapt:attr></path>
+        <path android:pathData="M34,59 H74 a6,6 0 0,1 6,6 V82 a6,6 0 0,1 -6,6 H34 a6,6 0 0,1 -6,-6 V65 a6,6 0 0,1 6,-6 Z" android:strokeColor="#0B0B0C" android:strokeWidth="1.8" android:strokeLineJoin="round"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="59" android:endX="0" android:endY="88" android:startColor="#8FD86E" android:endColor="#3E9A2E" /></aapt:attr></path>
+        <path android:pathData="M80.9,65.5 H66 a4,4 0 0,0 -4,4 v7 a4,4 0 0,0 4,4 H80.9 Z" android:strokeColor="#0B0B0C" android:strokeWidth="1.8" android:strokeLineJoin="round"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="65.5" android:endX="0" android:endY="80.5" android:startColor="#5BBF45" android:endColor="#2E7D23" /></aapt:attr></path>
+        <path android:pathData="M65.4,73 a2.1,2.1 0 1,0 4.2,0 a2.1,2.1 0 1,0 -4.2,0 M35.8,73.5 a1.7,1.7 0 1,0 3.4,0 a1.7,1.7 0 1,0 -3.4,0" android:fillColor="#0B0B0C" android:fillAlpha="0.8" />
+        <path android:pathData="M41.1,69.9 A4.8,4.8 0 0,1 41.1,77.1 M44.2,66.6 A9.2,9.2 0 0,1 44.2,80.4 M47.3,63.3 A13.6,13.6 0 0,1 47.3,83.7" android:strokeColor="#0B0B0C" android:strokeAlpha="0.8" android:strokeWidth="2.2" android:strokeLineCap="round" />
+        <path android:pathData="M54,59 C54,54.5 52,51.5 49.5,49.5 M54,59 C54,54.5 56,51.5 58.5,49.5" android:strokeColor="#0B0B0C" android:strokeWidth="4" android:strokeLineCap="round" />
+        <path android:pathData="M54,59 C54,54.5 52,51.5 49.5,49.5 M54,59 C54,54.5 56,51.5 58.5,49.5" android:strokeColor="#6FCB55" android:strokeWidth="2" android:strokeLineCap="round" />
+        <path android:pathData="M49.5,49.5 Q51.6,38.1 40,38.5 Q37.9,49.9 49.5,49.5 Z" android:strokeColor="#0B0B0C" android:strokeWidth="1.8" android:strokeLineJoin="round"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="38.5" android:endX="0" android:endY="49.5" android:startColor="#A3EC82" android:endColor="#5BBF45" /></aapt:attr></path>
+        <path android:pathData="M58.5,49.5 Q56.4,38.1 68,38.5 Q70.1,49.9 58.5,49.5 Z" android:strokeColor="#0B0B0C" android:strokeWidth="1.8" android:strokeLineJoin="round"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="38.5" android:endX="0" android:endY="49.5" android:startColor="#A3EC82" android:endColor="#5BBF45" /></aapt:attr></path>
+        <path android:pathData="M48.5,48.1 Q45,44.1 42,40.5 M45.7,44.9 l0.1,-2.6 M45.7,44.9 l-2.6,0.1 M59.5,48.1 Q63,44.1 66,40.5 M62.3,44.9 l-0.1,-2.6 M62.3,44.9 l2.6,0.1" android:strokeColor="#0B0B0C" android:strokeWidth="1.1" android:strokeLineCap="round" />
+        <path android:pathData="M40.9,39.9a0.9,0.9 0 1,0 1.8,0a0.9,0.9 0 1,0 -1.8,0M65.3,39.9a0.9,0.9 0 1,0 1.8,0a0.9,0.9 0 1,0 -1.8,0M39.1,45.1a0.6,0.6 0 1,0 1.2,0a0.6,0.6 0 1,0 -1.2,0M67.7,45.1a0.6,0.6 0 1,0 1.2,0a0.6,0.6 0 1,0 -1.2,0" android:fillColor="#FFFFFF" />
+    </group>
+</vector>

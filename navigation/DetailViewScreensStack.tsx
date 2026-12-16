@@ -21,6 +21,7 @@ import RBFBumpFee from '../screen/transactions/RBFBumpFee';
 import RBFCancel from '../screen/transactions/RBFCancel';
 import TransactionStatus from '../screen/transactions/TransactionStatus';
 import WalletAddresses from '../screen/wallets/WalletAddresses';
+import MoveToNfc from '../screen/wallets/MoveToNfc';
 import WalletDetails from '../screen/wallets/WalletDetails';
 import GenerateWord from '../screen/wallets/generateWord';
 import SelectWallet from '../screen/wallets/SelectWallet';
@@ -502,6 +503,11 @@ const DetailViewStackScreensStack = () => {
           name="WalletAddresses"
           component={WalletAddresses}
           options={navigationStyle({ title: loc.addresses.addresses_title })(theme)}
+        />
+        <DetailViewStack.Screen
+          name="MoveToNfc"
+          component={MoveToNfc}
+          options={navigationStyle({ title: loc.ortix.convert_title })(theme)}
         />
 
         <DetailViewStack.Screen name="Settings" component={Settings} options={settingsScreenOptions(loc.settings.header)} />

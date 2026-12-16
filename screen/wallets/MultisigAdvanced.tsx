@@ -108,7 +108,7 @@ const QuorumSelector: FC<QuorumSelectorProps> = ({ m, n, onMChange, onNChange, c
             name="keyboard-arrow-up"
             size={22}
             type="material"
-            color={n === m || m === 7 ? colors.buttonDisabledTextColor : '#007AFF'}
+            color={n === m || m === 7 ? colors.buttonDisabledTextColor : colors.newBlue}
           />
         </Pressable>
         <AnimatedQuorumValue value={m} color={colors.outputValue} />
@@ -118,7 +118,7 @@ const QuorumSelector: FC<QuorumSelectorProps> = ({ m, n, onMChange, onNChange, c
           disabled={m === 2}
           style={({ pressed }) => [pressed && styles.pressed, styles.chevron]}
         >
-          <Icon name="keyboard-arrow-down" size={22} type="material" color={m === 2 ? colors.buttonDisabledTextColor : '#007AFF'} />
+          <Icon name="keyboard-arrow-down" size={22} type="material" color={m === 2 ? colors.buttonDisabledTextColor : colors.newBlue} />
         </Pressable>
       </View>
 
@@ -133,7 +133,7 @@ const QuorumSelector: FC<QuorumSelectorProps> = ({ m, n, onMChange, onNChange, c
           onPress={increaseN}
           style={({ pressed }) => [pressed && styles.pressed, styles.chevron]}
         >
-          <Icon name="keyboard-arrow-up" size={22} type="material" color={n === 7 ? colors.buttonDisabledTextColor : '#007AFF'} />
+          <Icon name="keyboard-arrow-up" size={22} type="material" color={n === 7 ? colors.buttonDisabledTextColor : colors.newBlue} />
         </Pressable>
         <AnimatedQuorumValue value={n} color={colors.outputValue} />
         <Pressable
@@ -143,7 +143,7 @@ const QuorumSelector: FC<QuorumSelectorProps> = ({ m, n, onMChange, onNChange, c
           style={({ pressed }) => [pressed && styles.pressed, styles.chevron]}
           testID="DecreaseN"
         >
-          <Icon name="keyboard-arrow-down" size={22} type="material" color={n === m ? colors.buttonDisabledTextColor : '#007AFF'} />
+          <Icon name="keyboard-arrow-down" size={22} type="material" color={n === m ? colors.buttonDisabledTextColor : colors.newBlue} />
         </Pressable>
       </View>
     </View>

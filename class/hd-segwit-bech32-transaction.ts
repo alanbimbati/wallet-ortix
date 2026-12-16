@@ -57,6 +57,12 @@ function isValidP2wpkhSpend(tx: bitcoin.Transaction, index: number, prevOut: bit
   }
 }
 
+/** Virtual size `psbt` will have once all its p2wpkh inputs are signed (72 byte signatures, the biggest possible) */
+function signedP2wpkhVirtualSize(psbt: bitcoin.Psbt): number {
+  const unsigned = psbt.data.getTransaction().length;
+  return Math.ceil((unsigned * 4 + 2 + psbt.inputCount * (1 + 1 + 72 + 1 + 33)) / 4);
+}
+
 /**
  * Represents transaction of a BIP84 wallet.
  * Helpers for RBF, CPFP etc.
@@ -448,7 +454,9 @@ export class HDSegwitBech32Transaction {
     const targetFeeRate = 2 * newFeerate - feeRate;
 
     let add = 0;
-    let tx: bitcoin.Transaction | undefined, inputs: CoinSelectReturnInput[], outputs: CoinSelectOutput[], fee: number;
+    let tx: bitcoin.Transaction | undefined, inputs: CoinSelectReturnInput[], outputs: CoinSelectOutput[], fee: number, psbt: bitcoin.Psbt;
+    // no secret: key is elsewhere (e.g. NFC wallets), create unsigned psbt
+    const skipSigning = !this._wallet.secret;
     while (add <= 128) {
       const createdTx = this._wallet.createTransaction(
         unconfirmedUtxos,
@@ -456,13 +464,16 @@ export class HDSegwitBech32Transaction {
         targetFeeRate + add,
         myAddress,
         HDSegwitBech32Wallet.defaultRBFSequence,
+        skipSigning,
+        this._mfp ?? 0,
       );
       tx = createdTx.tx;
       inputs = createdTx.inputs;
       outputs = createdTx.outputs;
       fee = createdTx.fee;
-      assert(tx, 'tx is createCPFPbumpFee() is undefined');
-      const combinedFeeRate = (oldFee + fee) / (this._txDecoded!.virtualSize() + tx.virtualSize()); // avg
+      psbt = createdTx.psbt;
+      assert(tx || skipSigning, 'tx is createCPFPbumpFee() is undefined');
+      const combinedFeeRate = (oldFee + fee) / (this._txDecoded!.virtualSize() + (tx?.virtualSize() ?? signedP2wpkhVirtualSize(psbt))); // avg
       if (combinedFeeRate < newFeerate) {
         add *= 2;
         if (!add) add = 2;
@@ -473,6 +484,6 @@ export class HDSegwitBech32Transaction {
     }
 
     // Non-null assertions are safe here because the while loop always runs at least once (add starts at 0)
-    return { tx: tx!, inputs: inputs!, outputs: outputs!, fee: fee! };
+    return { tx, inputs: inputs!, outputs: outputs!, fee: fee!, psbt: psbt! };
   }
 }
