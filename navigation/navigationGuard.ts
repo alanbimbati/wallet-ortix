@@ -9,6 +9,7 @@ export const navigationGuardPolicies = {
   WalletExport: { biometrics: true },
   WalletXpub: { biometrics: true },
   MoveToNfc: { biometrics: true },
+  ChangeNfcPassword: { biometrics: true },
   ViewEditMultisigCosigners: { biometrics: true },
   ExportMultisigCoordinationSetupRoot: { biometrics: true },
   ReceiveDetails: { walletCapability: 'onchainReceive', walletExportSaved: true },

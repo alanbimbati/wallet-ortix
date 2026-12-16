@@ -21,6 +21,7 @@ import { SegwitP2SHWallet } from '../../class/wallets/segwit-p2sh-wallet';
 import { WatchOnlyWallet } from '../../class/wallets/watch-only-wallet';
 import { NfcSeedWallet } from '../../class/wallets/nfc-seed-wallet';
 import { isNfcAvailable } from '../../blue_modules/ortix-nfc';
+import { isOrtixNfcWallet } from '../../helpers/ortix-nfc-send';
 import { normalizeDerivationPath, validateBip32 } from '../../class/wallet-import';
 import { AbstractHDElectrumWallet } from '../../class/wallets/abstract-hd-electrum-wallet';
 import { LightningCustodianWallet } from '../../class/wallets/lightning-custodian-wallet';
@@ -1060,6 +1061,18 @@ const WalletDetails: React.FC = () => {
                       onPress={() => navigate('MoveToNfc', { walletID })}
                       testID="MoveToNfc"
                       title={loc.ortix.move_button}
+                      backgroundColor={colors.mainColor}
+                      textColor={colors.buttonTextColor}
+                    />
+                  </>
+                )}
+                {isOrtixNfcWallet(wallet) && isNfcAvailable() && (
+                  <>
+                    <BlueSpacing20 />
+                    <SecondButton
+                      onPress={() => navigate('ChangeNfcPassword', { walletID })}
+                      testID="ChangeNfcPassword"
+                      title={wallet instanceof NfcSeedWallet ? loc.ortix.change_sticker : loc.ortix.change_code}
                       backgroundColor={colors.mainColor}
                       textColor={colors.buttonTextColor}
                     />

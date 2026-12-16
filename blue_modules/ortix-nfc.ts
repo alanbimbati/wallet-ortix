@@ -36,6 +36,7 @@ type Native = {
   sign(walletPublicKey: string, requests: TangemSignRequest[], message: string | null): Promise<TangemSignResult[]>;
   writeSeedSticker(secret: string, password: string, overwriteTagId: string | null): Promise<string>;
   readSeedSticker(password: string): Promise<string>;
+  setAccessCode(walletPublicKey: string, code: string, message: string | null): Promise<void>;
 };
 
 const native: Native | undefined = NativeModules.TangemNfc;
@@ -59,6 +60,8 @@ export const OrtixNfc = {
   writeSeedSticker: (secret: string, password: string, overwriteTagId?: string) =>
     get().writeSeedSticker(secret, password, overwriteTagId ?? null),
   readSeedSticker: (password: string) => get().readSeedSticker(password),
+  /** Only on the card that holds [walletPublicKey]; if it already has a code, the NFC sheet asks for it. */
+  setAccessCode: (walletPublicKey: string, code: string, message?: string) => get().setAccessCode(walletPublicKey, code, message ?? null),
 };
 
 /** True when the user closed the NFC sheet: not an error worth an alert. */

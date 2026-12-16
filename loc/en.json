@@ -802,6 +802,22 @@
     "overwrite_sticker": "This sticker already holds an encrypted wallet. Overwriting erases it for good: without a backup of its seed, the funds of that wallet are lost. To confirm, tap the same sticker again.",
     "overwrite_tangem": "This card already has a Bitcoin wallet. Overwriting destroys its key for good: without a backup of its seed, the funds of that wallet are lost. To confirm, tap the same card again.",
     "overwrite_backups": "This card is linked to {count} backup cards: they keep the old wallet.",
-    "overwrite_yes": "Overwrite"
+    "overwrite_yes": "Overwrite",
+    "change_title": "NFC password",
+    "change_sticker": "Change sticker password",
+    "change_code": "Set or change access code",
+    "password_current": "Current password",
+    "password_new": "New password",
+    "code_new": "New access code",
+    "change_sticker_hint": "You tap the sticker twice: to read it with the current password, then to write it with the new one. Other copies of the sticker keep the old password.",
+    "change_code_hint": "The card or ring will ask for this code before signing, on any phone. If it already has one, you will be asked for it. Each card of a backup set has its own code: repeat this for every card.",
+    "change_sticker_warning": "If the write is interrupted, the sticker can lose its content. Without your written backup of the seed the funds would be lost.",
+    "change_code_warning": "If you forget the code, the card cannot sign any more. Without your written backup of the seed, or another card with the same key, the funds are lost.",
+    "change_failed_title": "The sticker was not updated",
+    "change_failed_text": "Its content may be incomplete. Do not close the app: try again with the same sticker.",
+    "change_retry": "Try again",
+    "change_code_message": "Setting the access code",
+    "change_sticker_done": "Password changed: from now on use the new one.",
+    "change_code_done": "Access code set: the card will ask for it before signing."
   }
 }

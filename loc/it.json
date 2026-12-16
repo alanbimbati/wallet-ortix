@@ -717,6 +717,22 @@
     "overwrite_sticker": "Questo adesivo contiene già un wallet cifrato. Sovrascrivendolo lo cancelli per sempre: senza il backup del suo seed, i fondi di quel wallet sono persi. Per confermare, riavvicina lo stesso adesivo.",
     "overwrite_tangem": "Questa carta ha già un wallet Bitcoin. Sovrascrivendolo la sua chiave viene distrutta per sempre: senza il backup del suo seed, i fondi di quel wallet sono persi. Per confermare, riavvicina la stessa carta.",
     "overwrite_backups": "Questa carta è collegata a {count} carte di backup: quelle mantengono il vecchio wallet.",
-    "overwrite_yes": "Sovrascrivi"
+    "overwrite_yes": "Sovrascrivi",
+    "change_title": "Password NFC",
+    "change_sticker": "Cambia password dell'adesivo",
+    "change_code": "Imposta o cambia codice di accesso",
+    "password_current": "Password attuale",
+    "password_new": "Nuova password",
+    "code_new": "Nuovo codice di accesso",
+    "change_sticker_hint": "Avvicini l'adesivo due volte: per leggerlo con la password attuale, poi per riscriverlo con quella nuova. Le altre copie dell'adesivo tengono la vecchia password.",
+    "change_code_hint": "La carta o l'anello chiederà questo codice prima di firmare, su qualsiasi telefono. Se ne ha già uno, ti verrà chiesto. Ogni carta di un set di backup ha il suo codice: ripeti l'operazione per ognuna.",
+    "change_sticker_warning": "Se la scrittura si interrompe, l'adesivo può perdere il contenuto. Senza il backup scritto del seed i fondi sarebbero persi.",
+    "change_code_warning": "Se dimentichi il codice, la carta non può più firmare. Senza il backup scritto del seed, o un'altra carta con la stessa chiave, i fondi sono persi.",
+    "change_failed_title": "L'adesivo non è stato aggiornato",
+    "change_failed_text": "Il contenuto può essere incompleto. Non chiudere l'app: riprova con lo stesso adesivo.",
+    "change_retry": "Riprova",
+    "change_code_message": "Imposto il codice di accesso",
+    "change_sticker_done": "Password cambiata: da ora usa quella nuova.",
+    "change_code_done": "Codice impostato: la carta lo chiederà prima di firmare."
   }
 }

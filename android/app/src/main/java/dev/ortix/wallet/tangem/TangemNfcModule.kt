@@ -31,6 +31,7 @@ import com.tangem.crypto.hdWallet.masterkey.AnyMasterKeyFactory
 import com.tangem.operations.ScanTask
 import com.tangem.operations.attestation.AttestationTask
 import com.tangem.operations.derivation.DeriveWalletPublicKeysTask
+import com.tangem.operations.pins.SetUserCodeCommand
 import com.tangem.operations.sign.SignHashesCommand
 import com.tangem.operations.wallet.CreateWalletTask
 import com.tangem.operations.wallet.PurgeWalletCommand
@@ -205,6 +206,22 @@ class TangemNfcModule(private val ctx: ReactApplicationContext) : ReactContextBa
             }
             out
         }
+    }
+
+    /**
+     * Sets or changes the access code of the card that holds [walletPublicKey]; any other card is refused, so a code
+     * never ends up on a card the user did not mean. When the card already has a code, the SDK asks for it first.
+     */
+    @ReactMethod
+    fun setAccessCode(walletPublicKey: String, code: String, message: String?, promise: Promise) {
+        if (code.isEmpty()) {
+            promise.reject("E_ARGS", "Il codice è vuoto.")
+            return
+        }
+        val pub = hex(walletPublicKey)
+        run<Unit>(promise, { s, cb ->
+            s.startSessionWithRunnable(AccessCodeTask(pub, code), null, msg(message), null, null, null, cb)
+        }) { null }
     }
 
     // ---- NFC sticker + password wallets ----
@@ -455,6 +472,32 @@ class TangemNfcModule(private val ctx: ReactApplicationContext) : ReactContextBa
                     is CompletionResult.Success -> callback(CompletionResult.Success(
                         KeysResult(session.environment.card ?: card, CryptoUtils.compressPublicKey(walletKey), chainCode, derived.data),
                     ))
+                }
+            }
+        }
+    }
+
+    private class AccessCodeTask(private val walletKey: ByteArray, private val code: String) : CardSessionRunnable<Unit> {
+        override fun run(session: CardSession, callback: CompletionCallback<Unit>) {
+            ScanTask().run(session) { scanned ->
+                when (scanned) {
+                    is CompletionResult.Failure -> callback(CompletionResult.Failure(scanned.error))
+                    is CompletionResult.Success -> {
+                        val card = scanned.data
+                        val ours = card.wallets.any {
+                            it.curve == EllipticCurve.Secp256k1 && CryptoUtils.compressPublicKey(it.publicKey).contentEquals(walletKey)
+                        }
+                        when {
+                            !ours -> callback(CompletionResult.Failure(TangemSdkError.WalletNotFound()))
+                            !card.settings.isSettingAccessCodeAllowed -> callback(CompletionResult.Failure(TangemSdkError.AccessCodeCannotBeChanged()))
+                            else -> SetUserCodeCommand.changeAccessCode(code).run(session) { set ->
+                                when (set) {
+                                    is CompletionResult.Failure -> callback(CompletionResult.Failure(set.error))
+                                    is CompletionResult.Success -> callback(CompletionResult.Success(Unit))
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

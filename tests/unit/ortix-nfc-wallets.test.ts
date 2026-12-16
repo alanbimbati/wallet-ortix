@@ -27,6 +27,8 @@ const ROOT: BIP32Interface = bip32.fromSeed(bip39.mnemonicToSeedSync(MNEMONIC));
 const card = {
   signCalls: 0,
   sticker: '',
+  stickerPassword: '',
+  overwriteTagId: undefined as string | undefined,
   derive: (path: string) => parsePath(path).reduce((node, i) => node.derive(i), ROOT),
   scan(paths: string[]): TangemScan {
     return {
@@ -63,8 +65,10 @@ jest.mock('../../blue_modules/ortix-nfc', () => ({
         signatures: r.hashes.map(h => uint8ArrayToHex(ecc.sign(hexToUint8Array(h), card.derive(r.path).privateKey!))),
       }));
     },
-    writeSeedSticker: async (secret: string) => {
+    writeSeedSticker: async (secret: string, password: string, overwriteTagId?: string) => {
       card.sticker = secret;
+      card.stickerPassword = password;
+      card.overwriteTagId = overwriteTagId;
       return '04aabbccddeeff';
     },
     readSeedSticker: async () => card.sticker,
@@ -203,6 +207,24 @@ describe('Wallet Ortix: NFC + password wallet', () => {
     other.setSecret(MNEMONIC);
     await NfcSeedWallet.convert(other, 'correct horse battery'); // the mock sticker now holds another wallet
     await assert.rejects(twin.unlock('x'), /another wallet/);
+  });
+
+  it('changes the password of its own sticker only', async () => {
+    const soft = new HDSegwitBech32Wallet();
+    soft.setSecret(MNEMONIC);
+    const twin = await NfcSeedWallet.convert(soft, 'correct horse battery');
+    await twin.writePayload(await twin.readPayload('correct horse battery'), 'a much better password');
+    assert.strictEqual(card.stickerPassword, 'a much better password');
+    assert.strictEqual(card.overwriteTagId, twin.stickerId);
+    assert.strictEqual((await twin.unlock('x')).getSecret(), MNEMONIC);
+
+    const other = new HDSegwitBech32Wallet();
+    other.setSecret(MNEMONIC);
+    other.setPassphrase('extra');
+    await NfcSeedWallet.convert(other, 'other password');
+    await assert.rejects(twin.readPayload('x'), /another wallet/);
+    await assert.rejects(twin.writePayload(card.sticker, 'stolen'), /another wallet/);
+    assert.strictEqual(card.stickerPassword, 'other password');
   });
 
   it('does not convert wallets it cannot describe exactly', () => {

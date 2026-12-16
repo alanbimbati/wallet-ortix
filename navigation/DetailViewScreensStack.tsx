@@ -21,6 +21,7 @@ import RBFBumpFee from '../screen/transactions/RBFBumpFee';
 import RBFCancel from '../screen/transactions/RBFCancel';
 import TransactionStatus from '../screen/transactions/TransactionStatus';
 import WalletAddresses from '../screen/wallets/WalletAddresses';
+import ChangeNfcPassword from '../screen/wallets/ChangeNfcPassword';
 import MoveToNfc from '../screen/wallets/MoveToNfc';
 import WalletDetails from '../screen/wallets/WalletDetails';
 import GenerateWord from '../screen/wallets/generateWord';
@@ -508,6 +509,11 @@ const DetailViewStackScreensStack = () => {
           name="MoveToNfc"
           component={MoveToNfc}
           options={navigationStyle({ title: loc.ortix.convert_title })(theme)}
+        />
+        <DetailViewStack.Screen
+          name="ChangeNfcPassword"
+          component={ChangeNfcPassword}
+          options={navigationStyle({ title: loc.ortix.change_title })(theme)}
         />
 
         <DetailViewStack.Screen name="Settings" component={Settings} options={settingsScreenOptions(loc.settings.header)} />

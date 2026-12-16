@@ -117,6 +117,19 @@ export class NfcSeedWallet extends WatchOnlyWallet {
     return w;
   }
 
+  /** Decrypted content of the sticker, checked to be this wallet's. The caller must not keep it. */
+  async readPayload(password: string): Promise<string> {
+    const payload = await OrtixNfc.readSeedSticker(password);
+    this.restore(payload);
+    return payload;
+  }
+
+  /** Writes [payload] back to this wallet's sticker, encrypted with a new password. */
+  async writePayload(payload: string, password: string): Promise<void> {
+    this.restore(payload);
+    await OrtixNfc.writeSeedSticker(payload, password, this.stickerId);
+  }
+
   async unlock(password: string): Promise<ConvertibleWallet> {
     return this.restore(await OrtixNfc.readSeedSticker(password));
   }

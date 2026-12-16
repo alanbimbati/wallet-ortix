@@ -239,6 +239,7 @@ class CardDialog(private val activity: Activity, private val nfc: NfcManager) : 
             is TangemSdkError.TagLost -> "Il dispositivo si è allontanato troppo presto. Riprova tenendolo fermo."
             is TangemSdkError.WrongCardNumber, is TangemSdkError.WrongCardType -> "Hai avvicinato un'altra carta o un altro anello."
             is TangemSdkError.AccessCodeRequired, is TangemSdkError.WrongAccessCode -> "Codice di accesso errato."
+            is TangemSdkError.AccessCodeCannotBeChanged -> "Questo dispositivo non permette di cambiare il codice, oppure il codice scelto non è ammesso."
             is TangemSdkError.CardVerificationFailed -> "Il dispositivo non ha superato la verifica di autenticità: non usarlo."
             is TangemSdkError.PurgeWalletProhibited -> "Il wallet di questa carta è permanente: non si può cancellare."
             is TangemSdkError.WalletNotFound -> "Su questa carta non c'è il wallet richiesto: avvicina quella giusta."
