@@ -16,7 +16,7 @@ description: |
 
   **La parte NFC è sperimentale**: la scrittura sugli adesivi è stata appena riscritta e non è ancora confermata su chip reali. Conserva sempre un backup del seed su carta, prova prima con piccole somme e scegli una password lunga: chi legge l'adesivo può provare password offline.
 
-  Il nodo Lightning è sperimentale: le 24 parole da sole non bastano per i fondi nei canali (serve anche il backup dei canali), non usare mai le stesse parole su due telefoni e apri l'app almeno una volta a settimana. Il nodo gira solo mentre l'app è aperta.
+  Il nodo Lightning è sperimentale: le 24 parole da sole non bastano per i fondi nei canali (serve anche il backup dei canali), non usare mai le stesse parole su due telefoni e apri l'app almeno una volta a settimana. Il nodo resta online anche ad app chiusa, con una notifica fissa (si può disattivare in Canali), e ti avvisa quando ricevi un pagamento.
 
   Limiti: con Tangem niente taproot, silent payments e LNURL-auth; NTAG213 è troppo piccolo. Solo telefoni arm64.
 
@@ -24,7 +24,7 @@ description: |
 
   ---
 
-  **Wallet Ortix** is an unofficial BlueWallet fork with NFC wallets: the phone shows balance and addresses, and signing needs a tap of a Tangem card or ring, or of an NTAG215/216 sticker holding your password-encrypted seed. Sending, coin control, RBF, CPFP, message and PSBT signing and payjoin are supported. It also runs a real Lightning node (LND, neutrino, Tor) on the phone, with private channels and automatic encrypted channel backups to Download or a folder of your choice (e.g. synced by Syncthing), Google Drive (or any file-picker app) and Telegram. No analytics, no tracking, push notifications off. The NFC part is experimental and sticker writing is not yet confirmed on real chips: keep a paper backup of your seed and start with small amounts. arm64 only. Not affiliated with BlueWallet or Tangem.
+  **Wallet Ortix** is an unofficial BlueWallet fork with NFC wallets: the phone shows balance and addresses, and signing needs a tap of a Tangem card or ring, or of an NTAG215/216 sticker holding your password-encrypted seed. Sending, coin control, RBF, CPFP, message and PSBT signing and payjoin are supported. It also runs a real Lightning node (LND, neutrino, Tor) on the phone, which stays online with the app closed (behind a notification, no Google services), with private channels and automatic encrypted channel backups to Download or a folder of your choice (e.g. synced by Syncthing), Google Drive (or any file-picker app) and Telegram. No analytics, no tracking, push notifications off. The NFC part is experimental and sticker writing is not yet confirmed on real chips: keep a paper backup of your seed and start with small amounts. arm64 only. Not affiliated with BlueWallet or Tangem.
 license: MIT
 website: https://ortix.vercel.app/
 tags: [bitcoin, wallet, nfc, tangem, self-custody]
