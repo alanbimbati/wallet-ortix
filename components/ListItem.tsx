@@ -249,6 +249,8 @@ const styles = StyleSheet.create({
   rightColumn: {
     marginStart: 8,
     flexShrink: 0,
+    // a long memo is cut, the amount above it stays in sight
+    maxWidth: '50%',
     alignItems: 'flex-end',
     alignSelf: 'center',
   },
