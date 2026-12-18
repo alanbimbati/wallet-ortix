@@ -22,31 +22,20 @@ class OrtixNodeModule(private val ctx: ReactApplicationContext) : ReactContextBa
     private val lndThread = Executors.newSingleThreadExecutor()
     private var torPort = 0
     private var feeRelay: FeeRelay? = null
-    /** the backup screen waits for the file picker */
-    private var cloudPick: Promise? = null
-    /** ...or for the folder picker */
+    /** the backup screen waits for the folder picker */
     private var folderPick: Promise? = null
+    // the Google login waits for the browser: its own thread, so backups go on meanwhile
+    private val loginThread = Executors.newSingleThreadExecutor()
 
     init {
         ctx.addActivityEventListener(object : ActivityEventListener {
             override fun onActivityResult(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?) {
-                if (requestCode == PICK_FOLDER) {
-                    val promise = folderPick ?: return
-                    folderPick = null
-                    val tree = data?.data
-                    if (resultCode != Activity.RESULT_OK || tree == null) return promise.resolve(null)
-                    backupThread.answer(promise) { backup.chooseFolder(tree) }
-                    return
-                }
-                if (requestCode != PICK_CLOUD) return
-                val promise = cloudPick ?: return
-                cloudPick = null
-                val uri = data?.data
-                if (resultCode != Activity.RESULT_OK || uri == null) return promise.resolve(false)
-                backupThread.answer(promise) {
-                    backup.linkCloud(uri)
-                    true
-                }
+                if (requestCode != PICK_FOLDER) return
+                val promise = folderPick ?: return
+                folderPick = null
+                val tree = data?.data
+                if (resultCode != Activity.RESULT_OK || tree == null) return promise.resolve(null)
+                backupThread.answer(promise) { backup.chooseFolder(tree) }
             }
 
             override fun onNewIntent(intent: Intent) {}
@@ -60,6 +49,8 @@ class OrtixNodeModule(private val ctx: ReactApplicationContext) : ReactContextBa
             promise.resolve(action())
         } catch (e: ChannelBackup.Refused) {
             promise.reject("E_HTTP_${e.status}", e.message, e)
+        } catch (e: DriveBackup.LoginCancelled) {
+            promise.reject("E_CANCELLED", e.message, e)
         } catch (e: Exception) {
             promise.reject("E_NODE", e.message ?: e.javaClass.simpleName, e)
         }
@@ -125,74 +116,48 @@ class OrtixNodeModule(private val ctx: ReactApplicationContext) : ReactContextBa
         null
     }
 
-    /** Opens the file picker to create the cloud file. Resolves false if the user goes back. */
     @ReactMethod
-    fun cloudLink(name: String, promise: Promise) {
-        val activity = ctx.currentActivity ?: return promise.reject("E_NODE", "No activity")
-        cloudPick?.resolve(false)
-        cloudPick = promise
-        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
-            .addCategory(Intent.CATEGORY_OPENABLE)
-            .setType("text/plain")
-            .putExtra(Intent.EXTRA_TITLE, name)
-        try {
-            activity.startActivityForResult(intent, PICK_CLOUD)
-        } catch (e: Exception) {
-            cloudPick = null
-            promise.reject("E_NODE", e.message ?: e.javaClass.simpleName, e)
+    fun driveStatus(promise: Promise) = backupThread.answer(promise) {
+        Arguments.createMap().apply {
+            putBoolean("isConfigured", backup.drive.isConfigured)
+            putBoolean("isLinked", backup.drive.isLinked)
+            putString("account", backup.drive.account)
+            putDouble("lastSaved", backup.drive.lastSaved.toDouble())
+            putBoolean("isCurrentSaved", backup.isDriveCurrent)
+            putString("error", backup.drive.error)
         }
     }
 
-    /** Opens the folder picker. Resolves the new path, or null if the user goes back. */
+    /**
+     * Google's login in the phone's browser. Resolves the account once the backup of [name] went up (or failed, which
+     * the status shows). Rejects E_CANCELLED after [driveLoginCancel].
+     */
     @ReactMethod
-    fun folderChoose(promise: Promise) {
-        val activity = ctx.currentActivity ?: return promise.reject("E_NODE", "No activity")
-        folderPick?.resolve(null)
-        folderPick = promise
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(
-            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
+    fun driveLogin(name: String, promise: Promise) = loginThread.answer(promise) {
+        val account = backup.drive.login(
+            open = { url -> ctx.startActivity(Intent(Intent.ACTION_VIEW, url).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
+            done = android.net.Uri.parse("intent:#Intent;action=$BACK_FROM_LOGIN;package=${ctx.packageName};end"),
         )
-        try {
-            activity.startActivityForResult(intent, PICK_FOLDER)
-        } catch (e: Exception) {
-            folderPick = null
-            promise.reject("E_NODE", e.message ?: e.javaClass.simpleName, e)
-        }
+        backupThread.submit { backup.linkDrive(name) }.get()
+        account
     }
 
     @ReactMethod
-    fun folderReset(promise: Promise) = backupThread.answer(promise) { backup.resetFolder() }
+    fun driveLoginCancel() = backup.drive.cancelLogin()
 
     @ReactMethod
-    fun folderStatus(promise: Promise) = backupThread.answer(promise) {
-        Arguments.createMap().apply {
-            putBoolean("isCustom", backup.folder.isLinked)
-            putString("place", backup.phonePlace)
-            putString("error", backup.folder.error)
-        }
-    }
-
-    @ReactMethod
-    fun cloudStatus(promise: Promise) = backupThread.answer(promise) {
-        Arguments.createMap().apply {
-            putBoolean("isLinked", backup.cloud.isLinked)
-            putString("place", backup.cloud.place)
-            putString("fileName", backup.cloud.fileName)
-            putDouble("lastSaved", backup.cloud.lastSaved.toDouble())
-            putBoolean("isCurrentSaved", backup.isCloudCurrent)
-            putString("error", backup.cloud.error)
-        }
-    }
-
-    @ReactMethod
-    fun cloudSave(promise: Promise) = backupThread.answer(promise) {
-        backup.saveInCloud()
+    fun driveSave(promise: Promise) = backupThread.answer(promise) {
+        backup.saveToDrive()
         null
     }
 
+    /** The backup of [name] in Drive, null if this account has none */
     @ReactMethod
-    fun cloudUnlink(promise: Promise) = backupThread.answer(promise) {
-        backup.unlinkCloud()
+    fun driveRead(name: String, promise: Promise) = backupThread.answer(promise) { backup.drive.read(name) }
+
+    @ReactMethod
+    fun driveUnlink(promise: Promise) = backupThread.answer(promise) {
+        backup.unlinkDrive()
         null
     }
 
@@ -203,7 +168,8 @@ class OrtixNodeModule(private val ctx: ReactApplicationContext) : ReactContextBa
     }
 }
 
-private const val PICK_CLOUD = 0x0b7c
+/** The page Google's login ends on opens this, to bring the user back (MainActivity, AndroidManifest.xml) */
+private const val BACK_FROM_LOGIN = "dev.ortix.wallet.BACK_FROM_LOGIN"
 private const val PICK_FOLDER = 0x0b7d
 
 class OrtixNodePackage : ReactPackage {

@@ -12,10 +12,12 @@ interface OrtixNodeNative {
   telegramConnect(url: string): Promise<void>;
   telegramSend(): Promise<void>;
   telegramDisconnect(): Promise<void>;
-  cloudLink(name: string): Promise<boolean>;
-  cloudStatus(): Promise<CloudBackupStatus>;
-  cloudSave(): Promise<void>;
-  cloudUnlink(): Promise<void>;
+  driveStatus(): Promise<DriveBackupStatus>;
+  driveLogin(name: string): Promise<string>;
+  driveLoginCancel(): void;
+  driveSave(): Promise<void>;
+  driveRead(name: string): Promise<string | null>;
+  driveUnlink(): Promise<void>;
   preloadLnd(): Promise<void>;
   folderChoose(): Promise<string | null>;
   folderReset(): Promise<string>;
@@ -31,15 +33,16 @@ export interface FolderBackupStatus {
   error: string | null;
 }
 
-/** The copy in a file the user created with Android's picker: Google Drive, or another app that offers a place there. */
-export interface CloudBackupStatus {
+/** The copy in the app's hidden folder of the user's Google Drive, after a login in the browser (no Google library). */
+export interface DriveBackupStatus {
+  /** false in a build without a Google OAuth client: the option is not shown */
+  isConfigured: boolean;
   isLinked: boolean;
-  /** the app that holds the file, as Android names it ("Drive") */
-  place: string;
-  fileName: string;
+  /** the Google account */
+  account: string;
   /** ms, 0 = never */
   lastSaved: number;
-  /** the last saved backup is the one in the file */
+  /** the last saved backup is the one in Drive */
   isCurrentSaved: boolean;
   /** why the last write failed */
   error: string | null;
@@ -60,7 +63,7 @@ const BACKUP_URL = 'http://labgc62qpn5erwqns23fherl65lzombgvpjpzvgpc54hi6lm7lrz3
 /** Telegram asks in which channel to add the bot, with the only right it needs. */
 export const BACKUP_BOT_LINK = 'https://t.me/OrtixifyBot?startchannel&admin=post_messages';
 
-const NO_CLOUD: CloudBackupStatus = { isLinked: false, place: '', fileName: '', lastSaved: 0, isCurrentSaved: false, error: null };
+const NO_DRIVE: DriveBackupStatus = { isConfigured: false, isLinked: false, account: '', lastSaved: 0, isCurrentSaved: false, error: null };
 const DOWNLOAD: FolderBackupStatus = { isCustom: false, place: 'Download/Wallet Ortix', error: null };
 const OFF: TelegramBackupStatus = { isConnected: false, lastSent: 0, isCurrentSent: false };
 
@@ -84,10 +87,14 @@ export const sendTelegramBackup = async (): Promise<void> => native?.telegramSen
 export const disconnectTelegramBackup = async (): Promise<void> => native?.telegramDisconnect();
 
 /** @returns false if the user left the picker without choosing */
-export const linkCloudBackup = async (fileName: string): Promise<boolean> => (await native?.cloudLink(fileName)) ?? false;
-export const cloudBackupStatus = async (): Promise<CloudBackupStatus> => (await native?.cloudStatus()) ?? NO_CLOUD;
-export const saveCloudBackup = async (): Promise<void> => native?.cloudSave();
-export const unlinkCloudBackup = async (): Promise<void> => native?.cloudUnlink();
+export const driveBackupStatus = async (): Promise<DriveBackupStatus> => (await native?.driveStatus()) ?? NO_DRIVE;
+/** Google's login in the browser; the backup of `fileName` goes up right after. @returns the account. Rejects E_CANCELLED */
+export const loginDriveBackup = async (fileName: string): Promise<string> => (await native?.driveLogin(fileName)) ?? '';
+export const cancelDriveLogin = (): void => native?.driveLoginCancel();
+export const saveDriveBackup = async (): Promise<void> => native?.driveSave();
+/** @returns the backup in Drive, null if the account has none for this wallet */
+export const readDriveBackup = async (fileName: string): Promise<string | null> => (await native?.driveRead(fileName)) ?? null;
+export const unlinkDriveBackup = async (): Promise<void> => native?.driveUnlink();
 
 /** Opens Android's folder picker. @returns the new path of the backup, null if the user went back */
 export const chooseBackupFolder = async (): Promise<string | null> => (await native?.folderChoose()) ?? null;

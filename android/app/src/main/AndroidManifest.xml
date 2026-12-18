@@ -183,6 +183,12 @@
                     android:pathPattern=".*\\.psbt" />
             </intent-filter>
 
+            <!-- Wallet Ortix: the page at the end of the Google login brings the user back here (DriveBackup.kt) -->
+            <intent-filter>
+                <action android:name="dev.ortix.wallet.BACK_FROM_LOGIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+            </intent-filter>
         </activity>
     </application>
 

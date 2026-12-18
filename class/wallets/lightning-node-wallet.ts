@@ -5,12 +5,11 @@ import { deleteLndNode, getLnd, getLndStatus, isRpcReady, nodeIdFor, startLnd } 
 import {
   awaitTor,
   clearBackupFile,
-  cloudBackupStatus,
+  driveBackupStatus,
   disconnectTelegramBackup,
   saveBackupFile,
   sendTelegramBackup,
   telegramBackupStatus,
-  unlinkCloudBackup,
 } from '../../blue_modules/ortix-node';
 import { base64ToUint8Array, hexToUint8Array, uint8ArrayToBase64, uint8ArrayToHex } from '../../blue_modules/uint8array-extras';
 import { errorMessage } from '../../helpers/errorMessage';
@@ -673,11 +672,11 @@ export class LightningNodeWallet extends LightningCustodianWallet {
       return;
     }
     if (points.join() !== this.savedChannels.join()) {
-      // the native side writes it in Download and in the cloud file
+      // the native side writes it on the phone and in Drive
       this.backupPath = await saveBackupFile(this.backupFileName(), await this.exportChannelBackup());
       this.savedChannels = points;
     }
-    if ((await cloudBackupStatus()).isCurrentSaved) this.backedUpChannels = this.savedChannels;
+    if ((await driveBackupStatus()).isCurrentSaved) this.backedUpChannels = this.savedChannels;
     let telegram = await telegramBackupStatus();
     if (!telegram.isConnected) return;
     if (!telegram.isCurrentSent) {
@@ -752,7 +751,6 @@ export class LightningNodeWallet extends LightningCustodianWallet {
     // the copy in Download stays
     await clearBackupFile();
     await disconnectTelegramBackup();
-    // the file stays where it is, but a new wallet must not write over the backup of this one
-    await unlinkCloudBackup();
+    // the Google login stays: the file in Drive is named after this node, another wallet never writes over it
   }
 }
