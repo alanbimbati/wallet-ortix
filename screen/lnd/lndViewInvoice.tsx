@@ -10,7 +10,7 @@ import Button from '../../components/Button';
 import CopyTextToClipboard from '../../components/CopyTextToClipboard';
 import QRCode from '../../components/QRCode';
 import { useTheme } from '../../components/themes';
-import loc from '../../loc';
+import loc, { formatBalance } from '../../loc';
 import { BitcoinUnit } from '../../models/bitcoinUnits';
 import { SuccessView } from '../send/success';
 import { useStorage } from '../../hooks/context/useStorage';
@@ -21,6 +21,7 @@ import SafeAreaScrollView from '../../components/SafeAreaScrollView';
 import { BlueSpacing20 } from '../../components/BlueSpacing';
 import { LightningCustodianWallet } from '../../class/wallets/lightning-custodian-wallet';
 import { LightningArkWallet } from '../../class/wallets/lightning-ark-wallet';
+import { LightningNodeWallet } from '../../class/wallets/lightning-node-wallet';
 import presentAlert from '../../components/Alert';
 import { isReverseSuccessStatus } from '@arkade-os/boltz-swap';
 import type { BoltzSubmarineSwap } from '@arkade-os/boltz-swap';
@@ -36,6 +37,7 @@ const LNDViewInvoice = () => {
 
   const wallet = wallets.find(w => w.getID() === walletID) as LightningCustodianWallet | undefined;
   const arkWallet = wallet instanceof LightningArkWallet ? wallet : undefined;
+  const isNode = wallet instanceof LightningNodeWallet;
   const [isFetchingInvoices, setIsFetchingInvoices] = useState<boolean>(true);
   const [invoiceStatusChanged, setInvoiceStatusChanged] = useState<boolean>(false);
   const [qrCodeSize, setQRCodeSize] = useState<number>(90);
@@ -100,6 +102,12 @@ const LNDViewInvoice = () => {
       setIsActioning(false);
     }
   };
+
+  /** Wallet Ortix: what the routing cost, always shown; whoever receives pays none */
+  const routingFee = (tx: LightningTransaction): string =>
+    tx.type === 'paid_invoice'
+      ? String(loc.formatString(loc.ortix_ln.routing_fee, { fee: formatBalance(Number(tx.fee ?? 0), BitcoinUnit.SATS, true) }))
+      : loc.ortix_ln.routing_fee_received;
 
   const stylesHook = StyleSheet.create({
     root: {
@@ -243,6 +251,20 @@ const LNDViewInvoice = () => {
       // `_swapHistory` already at `invoice.settled`; checking the live
       // swap status alongside the snapshot prevents Claim from rendering
       // (and failing) after the SDK has already claimed.
+      // Wallet Ortix: a payment still on its way (a hold invoice, say) has no preimage yet, only zeros
+      if (isNode && invoice.type === 'paid_invoice' && !invoice.ispaid) {
+        return (
+          <View style={[styles.activeRoot, stylesHook.root]}>
+            <ActivityIndicator size="large" color={colors.foregroundColor} />
+            <BlueSpacing20 />
+            <BlueTextCentered>
+              {loc.formatString(loc.ortix_ln.payment_pending, { amount: formatBalance(invoice.amt ?? 0, BitcoinUnit.SATS, true) })}
+            </BlueTextCentered>
+            <BlueSpacing20 />
+            <BlueTextCentered>{routingFee(invoice)}</BlueTextCentered>
+          </View>
+        );
+      }
       if (invoice.ispaid || invoice.type === 'paid_invoice' || (swap && isReverseSuccessStatus(swap.status))) {
         let amount = 0;
         let description;
@@ -270,14 +292,15 @@ const LNDViewInvoice = () => {
               amount={amount}
               amountUnit={BitcoinUnit.SATS}
               invoiceDescription={description}
-              fee={invoice.fee ? new BigNumber(invoice.fee).multipliedBy(-1).dividedBy(1e8).toNumber() : undefined}
+              fee={invoice.fee && !isNode ? new BigNumber(invoice.fee).multipliedBy(-1).dividedBy(1e8).toNumber() : undefined}
               shouldAnimate={false}
             />
             <View style={styles.detailsRoot}>
               <Text style={[styles.detailsText, stylesHook.detailsText]}>
                 {loc.lndViewInvoice.date_time}: {invoiceDate}
               </Text>
-              {invoice.payment_preimage && typeof invoice.payment_preimage === 'string' ? (
+              {isNode ? <Text style={[styles.detailsText, stylesHook.detailsText]}>{routingFee(invoice)}</Text> : null}
+              {invoice.payment_preimage && typeof invoice.payment_preimage === 'string' && /[^0]/.test(invoice.payment_preimage) ? (
                 <Pressable
                   accessibilityRole="button"
                   style={({ pressed }) => [styles.detailsTouch, pressed && styles.detailsTouchPressed]}
