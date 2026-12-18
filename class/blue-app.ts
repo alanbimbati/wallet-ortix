@@ -29,6 +29,7 @@ import { TangemWallet } from './wallets/tangem-wallet';
 import { NfcSeedWallet } from './wallets/nfc-seed-wallet';
 import { getLNDHub } from '../helpers/lndHub';
 import { LightningArkWallet } from './wallets/lightning-ark-wallet.ts';
+import { LightningNodeWallet } from './wallets/lightning-node-wallet';
 import { hexToUint8Array, uint8ArrayToHex } from '../blue_modules/uint8array-extras';
 import { HDTaprootWallet } from './wallets/hd-taproot-wallet';
 import { TaprootWallet } from './wallets/taproot-wallet';
@@ -483,6 +484,9 @@ export class BlueApp {
             break;
           case LightningArkWallet.type:
             unserializedWallet = LightningArkWallet.fromJson(key);
+            break;
+          case LightningNodeWallet.type:
+            unserializedWallet = LightningNodeWallet.fromJson(key);
             break;
           case LightningCustodianWallet.type: {
             unserializedWallet = LightningCustodianWallet.fromJson(key);

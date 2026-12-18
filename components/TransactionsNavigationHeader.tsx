@@ -5,6 +5,7 @@ import LinearGradient from 'react-native-linear-gradient';
 import { useTheme } from './themes';
 import { LightningArkWallet } from '../class/wallets/lightning-ark-wallet';
 import { LightningCustodianWallet } from '../class/wallets/lightning-custodian-wallet';
+import { LightningNodeWallet } from '../class/wallets/lightning-node-wallet';
 import { MultisigHDWallet } from '../class/wallets/multisig-hd-wallet';
 import WalletGradient from '../class/wallet-gradient';
 import { TWallet } from '../class/wallets/types';
@@ -12,7 +13,10 @@ import loc, { formatBalance, formatBalanceWithoutSuffix } from '../loc';
 import { BitcoinUnit } from '../models/bitcoinUnits';
 import { FiatUnit } from '../models/fiatUnit';
 import { BlurredBalanceView } from './BlurredBalanceView';
+import Icon from './Icon';
 import { useSettings } from '../hooks/context/useSettings';
+import { lndStatusText, useLndStatus } from '../hooks/useLndStatus';
+import { useOpenTransaction } from '../hooks/useOpenTransaction';
 import ToolTipMenu from './TooltipMenu';
 import { useLocale } from '@react-navigation/native';
 import ActionSheet from '../screen/ActionSheet';
@@ -48,6 +52,8 @@ const TransactionsNavigationHeader: React.FC<TransactionsNavigationHeaderProps> 
   const [allowOnchainAddress, setAllowOnchainAddress] = useState(isLightningWallet);
   const { preferredFiatCurrency } = useSettings();
   const { direction } = useLocale();
+  const lndStatus = useLndStatus();
+  const openTransaction = useOpenTransaction();
 
   const verifyIfWalletAllowsOnchainAddress = useCallback(() => {
     if (isLightningWallet) {
@@ -175,6 +181,10 @@ const TransactionsNavigationHeader: React.FC<TransactionsNavigationHeaderProps> 
   // Hero extends under the transparent nav bar (paddingTop: headerOverlayHeight).
   // Without box-none / none, that overlay and absoluteFill gradient steal taps from
   // JS headerRight (Wallet Details "…") on iOS < 26 and Mac Catalyst.
+  const lightningNode = wallet.type === LightningNodeWallet.type ? (wallet as LightningNodeWallet) : undefined;
+  const pendingLines = lightningNode?.pendingLines() ?? [];
+  const unusableSats = lightningNode?.unusableSats() ?? 0;
+
   return (
     <View
       pointerEvents="box-none"
@@ -226,6 +236,52 @@ const TransactionsNavigationHeader: React.FC<TransactionsNavigationHeaderProps> 
               </TouchableOpacity>
             )}
           </View>
+          {wallet.type === LightningNodeWallet.type && (
+            <>
+              <TouchableOpacity
+                style={styles.manageFundsButton}
+                accessibilityRole="button"
+                onPress={() => handleManageFundsPressed()}
+                testID="LightningChannelsButton"
+              >
+                <Text style={styles.manageFundsButtonText}>{loc.ortix_ln.channels}</Text>
+              </TouchableOpacity>
+              <Text style={styles.nodeStatus} numberOfLines={2}>
+                {lndStatusText(lndStatus)}
+              </Text>
+              {!hideBalance && unusableSats > 0 && (
+                <TouchableOpacity
+                  style={styles.unusable}
+                  accessibilityRole="button"
+                  onPress={() => handleManageFundsPressed('LightningInfo')}
+                  testID="LightningUnusable"
+                >
+                  <Text style={styles.unusableText}>
+                    {loc.formatString(loc.ortix_ln.unusable, { amount: formatBalance(unusableSats, BitcoinUnit.SATS, true) })}
+                  </Text>
+                  <Icon name="circle-info" type="font-awesome-6" size={18} color="#FFFFFF" />
+                </TouchableOpacity>
+              )}
+              {!hideBalance &&
+                pendingLines.map(({ text, txid }) =>
+                  txid ? (
+                    <TouchableOpacity
+                      key={text}
+                      style={styles.pendingTx}
+                      accessibilityRole="link"
+                      accessibilityHint={loc.ortix_ln.view_tx}
+                      onPress={() => openTransaction(txid)}
+                    >
+                      <Text style={[styles.nodeStatus, styles.pendingTxText]}>{text}</Text>
+                    </TouchableOpacity>
+                  ) : (
+                    <Text key={text} style={styles.nodeStatus}>
+                      {text}
+                    </Text>
+                  ),
+                )}
+            </>
+          )}
           {(wallet.type === LightningCustodianWallet.type || wallet.type === LightningArkWallet.type) && allowOnchainAddress && (
             <TouchableOpacity
               style={styles.manageFundsButton}
@@ -321,6 +377,30 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  unusable: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 8,
+    paddingVertical: 8,
+  },
+  unusableText: {
+    flexShrink: 1,
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FFFFFF',
+  },
+  pendingTx: {
+    alignSelf: 'flex-start',
+    paddingVertical: 6,
+  },
+  pendingTxText: {
+    textDecorationLine: 'underline',
+  },
+  nodeStatus: {
+    fontSize: 13,
+    color: 'rgba(255, 255, 255, 0.85)',
   },
   manageFundsButtonText: {
     fontWeight: '500',

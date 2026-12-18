@@ -27,6 +27,7 @@ import { DecodedInvoice, TWallet } from '../../class/wallets/types';
 import { useKeyboard } from '../../hooks/useKeyboard';
 import { BlueLoading } from '../../components/BlueLoading';
 import { LightningArkWallet } from '../../class/wallets/lightning-ark-wallet';
+import { LightningNodeWallet } from '../../class/wallets/lightning-node-wallet';
 import { errorMessage } from '../../helpers/errorMessage';
 import { navigationRef } from '../../NavigationService';
 
@@ -347,6 +348,8 @@ const ScanLNDInvoice = () => {
       const est = wallet.getSubmarineFeeEstimate(num_satoshis);
       return est === undefined ? '' : `${est} ${BitcoinUnit.SATS}`;
     }
+
+    if (wallet instanceof LightningNodeWallet) return `0 ${BitcoinUnit.SATS} - ${wallet.getMaxFee(num_satoshis)} ${BitcoinUnit.SATS}`;
 
     // LightningCustodianWallet (LndHub): keep the legacy hardcoded estimate.
     const min = Math.floor(num_satoshis * 0.003);

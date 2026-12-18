@@ -49,6 +49,10 @@ export type DetailViewStackParamList = {
   WalletDetails: { walletID: string };
   MoveToNfc: { walletID: string };
   ChangeNfcPassword: { walletID: string };
+  LightningChannels: { walletID: string };
+  LightningBackup: { walletID: string };
+  LightningInfo: { walletID: string };
+  OpenLightningChannel: { walletID: string };
   TransactionStatus: { hash: string; walletID: string; tx?: Transaction };
   CPFP: {
     wallet: TWallet;

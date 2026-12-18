@@ -8,6 +8,10 @@ import type { ScreenDeps } from '../components/navigationStyle';
 import { useTheme } from '../components/themes';
 import type { Theme } from '../components/themes';
 import loc from '../loc';
+import LightningBackup from '../screen/lnd/LightningBackup';
+import LightningChannels from '../screen/lnd/LightningChannels';
+import LightningInfo from '../screen/lnd/LightningInfo';
+import OpenLightningChannel from '../screen/lnd/OpenLightningChannel';
 import LNDViewAdditionalInvoicePreImage from '../screen/lnd/lndViewAdditionalInvoicePreImage';
 import LNDViewInvoice from '../screen/lnd/lndViewInvoice';
 import LnurlAuth from '../screen/lnd/lnurlAuth';
@@ -514,6 +518,26 @@ const DetailViewStackScreensStack = () => {
           name="ChangeNfcPassword"
           component={ChangeNfcPassword}
           options={navigationStyle({ title: loc.ortix.change_title })(theme)}
+        />
+        <DetailViewStack.Screen
+          name="LightningChannels"
+          component={LightningChannels}
+          options={navigationStyle({ title: loc.ortix_ln.channels })(theme)}
+        />
+        <DetailViewStack.Screen
+          name="LightningBackup"
+          component={LightningBackup}
+          options={navigationStyle({ title: loc.ortix_ln.backup })(theme)}
+        />
+        <DetailViewStack.Screen
+          name="LightningInfo"
+          component={LightningInfo}
+          options={navigationStyle({ title: loc.ortix_ln.info })(theme)}
+        />
+        <DetailViewStack.Screen
+          name="OpenLightningChannel"
+          component={OpenLightningChannel}
+          options={navigationStyle({ title: loc.ortix_ln.open_title })(theme)}
         />
 
         <DetailViewStack.Screen name="Settings" component={Settings} options={settingsScreenOptions(loc.settings.header)} />

@@ -6,6 +6,7 @@ import DrawerList from '../screen/wallets/DrawerList';
 import DetailViewStackScreensStack from './DetailViewScreensStack';
 import { DrawerParamList } from './DrawerParamList';
 import useCompanionListeners from '../hooks/useCompanionListeners';
+import useLightningNode from '../hooks/useLightningNode';
 
 const Drawer = createDrawerNavigator<DrawerParamList>();
 
@@ -19,6 +20,7 @@ const DrawerRoot = () => {
   const { height, width } = useWindowDimensions();
   const isWideLayout = shouldUseWideLayout(width, height);
   useCompanionListeners();
+  useLightningNode();
 
   const screenOptions = useMemo<DrawerNavigationOptions>(
     () => ({

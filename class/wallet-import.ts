@@ -13,6 +13,8 @@ import { HDTaprootWallet } from './wallets/hd-taproot-wallet';
 import { LegacyWallet } from './wallets/legacy-wallet';
 import { LightningCustodianWallet } from './wallets/lightning-custodian-wallet';
 import { LightningArkWallet } from './wallets/lightning-ark-wallet';
+import { LightningNodeWallet } from './wallets/lightning-node-wallet';
+import { isLndAvailable } from '../blue_modules/ortix-lnd';
 import { MultisigHDWallet } from './wallets/multisig-hd-wallet';
 import { SegwitBech32Wallet } from './wallets/segwit-bech32-wallet';
 import { SegwitP2SHWallet } from './wallets/segwit-p2sh-wallet';
@@ -587,6 +589,12 @@ const startImport = (
     }
     if (await aezeed2.validateMnemonicAsync()) {
       yield { wallet: aezeed2 }; // not fetching txs or balances, fuck it, yolo, life is too short
+      // Wallet Ortix: the same words can run the Lightning node inside the app (it has no seed passphrase)
+      if (!password && isLndAvailable()) {
+        const node = new LightningNodeWallet();
+        node.setSecret(aezeed2.getSecret());
+        yield { wallet: node };
+      }
     }
 
     // Let's try SLIP39

@@ -25,6 +25,7 @@ import { isDesktop } from '../../blue_modules/environment';
 import * as fs from '../../blue_modules/fs';
 import triggerHapticFeedback, { HapticFeedbackTypes } from '../../blue_modules/hapticFeedback';
 import { LightningArkWallet } from '../../class/wallets/lightning-ark-wallet';
+import { LightningNodeWallet } from '../../class/wallets/lightning-node-wallet';
 import { LightningCustodianWallet } from '../../class/wallets/lightning-custodian-wallet';
 import { MultisigHDWallet } from '../../class/wallets/multisig-hd-wallet';
 import { WatchOnlyWallet } from '../../class/wallets/watch-only-wallet';
@@ -269,6 +270,10 @@ const WalletTransactions: React.FC<WalletTransactionsProps> = ({ route }: { rout
   }, [wallet, isElectrumDisabled, isLoading, refreshTransactions, lastFetchTimestamp]);
 
   const isLightning = useCallback((): boolean => wallet.chain === Chain.OFFCHAIN || false, [wallet]);
+  const emptyText =
+    wallet instanceof LightningNodeWallet && wallet.channels.length === 0
+      ? loc.ortix_ln.channels_empty
+      : (isLightning() && loc.wallets.list_empty_txs1_lightning) || loc.wallets.list_empty_txs1;
   const renderListFooterComponent = () => {
     // if not all txs rendered - display indicator
     return wallet.getTransactions().length > limit ? (
@@ -597,6 +602,8 @@ const WalletTransactions: React.FC<WalletTransactionsProps> = ({ route }: { rout
         onManageFundsPressed={id => {
           if (wallet.type === MultisigHDWallet.type) {
             navigateToViewEditCosigners();
+          } else if (wallet.type === LightningNodeWallet.type) {
+            navigate(id === 'LightningInfo' ? 'LightningInfo' : 'LightningChannels', { walletID });
           } else if (wallet.type === LightningCustodianWallet.type || wallet.type === LightningArkWallet.type) {
             if (wallet.getUserHasSavedExport()) {
               if (!id) return;
@@ -685,9 +692,11 @@ const WalletTransactions: React.FC<WalletTransactionsProps> = ({ route }: { rout
           ) : (
             <ScrollView style={[styles.emptyTxsContainer, stylesHook.backgroundContainer]} contentContainerStyle={styles.scrollViewContent}>
               <Text numberOfLines={0} style={styles.emptyTxs} testID="TransactionsListEmpty">
-                {(isLightning() && loc.wallets.list_empty_txs1_lightning) || loc.wallets.list_empty_txs1}
+                {emptyText}
               </Text>
-              {isLightning() && <Text style={styles.emptyTxsLightning}>{loc.wallets.list_empty_txs2_lightning}</Text>}
+              {isLightning() && !(wallet instanceof LightningNodeWallet) && (
+                <Text style={styles.emptyTxsLightning}>{loc.wallets.list_empty_txs2_lightning}</Text>
+              )}
             </ScrollView>
           )
         }

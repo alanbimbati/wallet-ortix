@@ -83,7 +83,10 @@ android {
 
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
-    compileSdkVersion rootProject.ext.compileSdkVersion
+    // Wallet Ortix: tor-android asks for the 37.2 APIs
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     namespace "io.bluewallet.bluewallet"
     defaultConfig {
@@ -91,7 +94,7 @@ android {
         applicationId "dev.ortix.wallet"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 4
+        versionCode 5
         versionName "8.0.5"
         testBuildType System.getProperty('testBuildType', 'debug')
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
@@ -161,6 +164,8 @@ dependencies {
     implementation("com.facebook.react:react-android")
     implementation 'androidx.core:core-ktx:1.18.0'
     implementation 'androidx.work:work-runtime-ktx:2.12.0'
+    // Wallet Ortix: Tor for the Lightning node (BSD, Guardian Project)
+    implementation 'info.guardianproject:tor-android:0.4.9.18.1'
     implementation 'com.google.android.material:material:1.12.0'
     implementation 'androidx.compose.ui:ui:1.10.6'
     implementation 'androidx.compose.material3:material3:1.3.2'

@@ -10,6 +10,7 @@ export const navigationGuardPolicies = {
   WalletXpub: { biometrics: true },
   MoveToNfc: { biometrics: true },
   ChangeNfcPassword: { biometrics: true },
+  LightningChannels: { walletExportSaved: true },
   ViewEditMultisigCosigners: { biometrics: true },
   ExportMultisigCoordinationSetupRoot: { biometrics: true },
   ReceiveDetails: { walletCapability: 'onchainReceive', walletExportSaved: true },
@@ -30,6 +31,7 @@ export type GuardedNavigationAction = NavigationAction & {
 };
 
 type GuardWallet = {
+  type?: string;
   chain: Chain;
   getID: () => string;
   getUserHasSavedExport: () => boolean;
@@ -146,7 +148,8 @@ export const validateGuardedRoute = async (
         case 'onchainSend':
           return wallet.chain === Chain.ONCHAIN && wallet.allowSend();
         case 'onchainReceive':
-          return wallet.chain === Chain.ONCHAIN && wallet.allowReceive();
+          // the Lightning node inside the app has an on-chain wallet of its own
+          return (wallet.chain === Chain.ONCHAIN || wallet.type === 'lightningNodeWallet') && wallet.allowReceive();
         case 'offchainSend':
           return wallet.chain === Chain.OFFCHAIN && wallet.allowSend();
         default:

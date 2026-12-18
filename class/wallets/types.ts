@@ -11,6 +11,7 @@ import { HDSegwitElectrumSeedP2WPKHWallet } from './hd-segwit-electrum-seed-p2wp
 import { HDSegwitP2SHWallet } from './hd-segwit-p2sh-wallet';
 import { LegacyWallet } from './legacy-wallet';
 import { LightningCustodianWallet } from './lightning-custodian-wallet';
+import { LightningNodeWallet } from './lightning-node-wallet';
 import { MultisigHDWallet } from './multisig-hd-wallet';
 import { SegwitBech32Wallet } from './segwit-bech32-wallet';
 import { SegwitP2SHWallet } from './segwit-p2sh-wallet';
@@ -174,6 +175,7 @@ export type TWallet =
   | LegacyWallet
   | LightningArkWallet
   | LightningCustodianWallet
+  | LightningNodeWallet
   | MultisigHDWallet
   | SLIP39LegacyP2PKHWallet
   | SLIP39SegwitBech32Wallet

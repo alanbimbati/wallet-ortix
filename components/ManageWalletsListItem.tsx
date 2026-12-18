@@ -12,6 +12,7 @@ import { AddressItem } from './addresses/AddressItem';
 import { ItemType, AddressItem as AddressSectionItem, TransactionItem, WalletItem } from '../models/itemTypes';
 import { LightningCustodianWallet } from '../class/wallets/lightning-custodian-wallet';
 import { LightningArkWallet } from '../class/wallets/lightning-ark-wallet';
+import { LightningNodeWallet } from '../class/wallets/lightning-node-wallet';
 import { MultisigHDWallet } from '../class/wallets/multisig-hd-wallet';
 import { AbstractHDElectrumWallet } from '../class/wallets/abstract-hd-electrum-wallet';
 import { WatchOnlyWallet } from '../class/wallets/watch-only-wallet';
@@ -31,6 +32,7 @@ const getWalletIconImage = (walletType: string, direction: string) => {
   switch (walletType) {
     case LightningCustodianWallet.type:
     case LightningArkWallet.type:
+    case LightningNodeWallet.type:
       return direction === 'rtl' ? require('../img/lnd-shape-rtl.png') : require('../img/lnd-shape.png');
     case MultisigHDWallet.type:
       return direction === 'rtl' ? require('../img/vault-shape-rtl.png') : require('../img/vault-shape.png');

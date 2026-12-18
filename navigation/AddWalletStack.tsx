@@ -24,7 +24,7 @@ export type AddWalletStackParamList = {
     providedEntropyBytes?: number;
     words?: number;
     selectedIndex?: number;
-    selectedWalletType?: Chain | 'VAULT' | 'ARK';
+    selectedWalletType?: Chain | 'VAULT' | 'ARK' | 'NODE';
   };
   ImportWallet?: {
     label?: string;

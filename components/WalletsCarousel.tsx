@@ -24,6 +24,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import LinearGradient from 'react-native-linear-gradient';
 import { LightningArkWallet } from '../class/wallets/lightning-ark-wallet';
+import { LightningNodeWallet } from '../class/wallets/lightning-node-wallet';
 import { LightningCustodianWallet } from '../class/wallets/lightning-custodian-wallet';
 import { MultisigHDWallet } from '../class/wallets/multisig-hd-wallet';
 import WalletGradient from '../class/wallet-gradient';
@@ -67,7 +68,8 @@ export const getWalletCarouselItemWidth = (screenWidth: number) => Math.round(sc
 
 /** Shared pending-pill rule for on-chain vs Lightning/Ark cards. */
 export const walletHasPendingTransaction = (item: TWallet): boolean => {
-  const isLightningShaped = item.type === LightningCustodianWallet.type || item.type === LightningArkWallet.type;
+  const isLightningShaped =
+    item.type === LightningCustodianWallet.type || item.type === LightningArkWallet.type || item.type === LightningNodeWallet.type;
   // Lightning/Ark: `ispaid === false` alone is not pending (failed/refunded swaps stay in history).
   if (isLightningShaped) {
     return item.getTransactions().some((tx: Pick<LightningTransaction, 'ispaid' | 'failed'>) => tx.ispaid === false && !tx.failed);
@@ -433,6 +435,7 @@ export const WalletCarouselItem: React.FC<WalletCarouselItemProps> = ({
   switch (item.type) {
     case LightningCustodianWallet.type:
     case LightningArkWallet.type:
+    case LightningNodeWallet.type:
       image = direction === 'rtl' ? require('../img/lnd-shape-rtl.png') : require('../img/lnd-shape.png');
       break;
     case MultisigHDWallet.type:

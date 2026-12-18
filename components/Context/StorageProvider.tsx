@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useEffect, useMemo, useRef, useState
 import { BlueApp as BlueAppClass, TCounterpartyMetadata, TTXMetadata, TAddressMetadata } from '../../class/blue-app';
 import { LegacyWallet } from '../../class/wallets/legacy-wallet';
 import { LightningArkWallet } from '../../class/wallets/lightning-ark-wallet';
+import { LightningNodeWallet } from '../../class/wallets/lightning-node-wallet';
 import { removeRecentMenuItemsForWallets } from './recentMenuItems';
 import { WatchOnlyWallet } from '../../class/wallets/watch-only-wallet';
 import type { TWallet } from '../../class/wallets/types';
@@ -183,6 +184,9 @@ export const StorageProvider = ({ children }: { children: React.ReactNode }) => 
     BlueApp.deleteWallet(wallet);
     removeRecentMenuItemsForWallets(new Set([wallet.getID()]));
     setWallets([...BlueApp.getWallets()]);
+    if (wallet instanceof LightningNodeWallet) {
+      wallet.onDelete().catch(e => console.warn('[StorageProvider] Lightning node cleanup failed:', e?.message ?? e));
+    }
     if (wallet.type === LightningArkWallet.type) {
       // Fire-and-forget: cleans up the per-wallet Arkade Realm (close + delete files)
       // and the Keychain encryption key. Errors stay scoped to the Ark wallet path
@@ -399,6 +403,13 @@ export const StorageProvider = ({ children }: { children: React.ReactNode }) => 
         presentAlert({ message: 'This wallet has been previously imported.' });
         return;
       }
+      if (w instanceof LightningNodeWallet) {
+        if (wallets.some(i => i instanceof LightningNodeWallet)) {
+          presentAlert({ message: loc.ortix_ln.one_node });
+          return;
+        }
+        w.needsRecovery = true;
+      }
       const emptyWalletLabel = new LegacyWallet().getLabel();
       if (w.getLabel() === emptyWalletLabel) w.setLabel(loc.wallets.import_imported + ' ' + w.typeReadable);
       w.setUserHasSavedExport(true);
@@ -418,7 +429,12 @@ export const StorageProvider = ({ children }: { children: React.ReactNode }) => 
 
       presentAlert({
         hapticFeedback: HapticFeedbackTypes.ImpactHeavy,
-        message: w.type === WatchOnlyWallet.type ? loc.wallets.import_success_watchonly : loc.wallets.import_success,
+        message:
+          w.type === WatchOnlyWallet.type
+            ? loc.wallets.import_success_watchonly
+            : w instanceof LightningNodeWallet
+              ? loc.ortix_ln.import_warning
+              : loc.wallets.import_success,
       });
 
       await w.fetchBalance();

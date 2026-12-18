@@ -28,6 +28,8 @@ import SafeAreaScrollView from '../../components/SafeAreaScrollView';
 import { BlueSpacing20, BlueSpacing40 } from '../../components/BlueSpacing';
 import { hexToUint8Array } from '../../blue_modules/uint8array-extras';
 import { LightningArkWallet } from '../../class/wallets/lightning-ark-wallet.ts';
+import { LightningNodeWallet } from '../../class/wallets/lightning-node-wallet';
+import { isLndAvailable } from '../../blue_modules/ortix-lnd';
 import { resetScanWasBBQR } from '../../helpers/scan-qr.ts';
 import { errorMessage } from '../../helpers/errorMessage';
 
@@ -36,6 +38,7 @@ const ButtonSelected = {
   OFFCHAIN: Chain.OFFCHAIN,
   VAULT: 'VAULT',
   ARK: 'ARK',
+  NODE: 'NODE',
 } as const;
 type ButtonSelected = (typeof ButtonSelected)[keyof typeof ButtonSelected];
 
@@ -116,7 +119,7 @@ const WalletsAdd: React.FC = () => {
   const walletBaseURI = state.walletBaseURI;
   const label = state.label;
   //
-  const { addWallet, saveToDisk } = useStorage();
+  const { wallets, addWallet, saveToDisk } = useStorage();
   const route = useRoute<RouteProps>();
   const {
     entropy: entropyHex,
@@ -135,7 +138,9 @@ const WalletsAdd: React.FC = () => {
           ? ButtonSelected.VAULT
           : routeSelectedWalletType === ButtonSelected.ARK
             ? ButtonSelected.ARK
-            : state.selectedWalletType;
+            : routeSelectedWalletType === ButtonSelected.NODE
+              ? ButtonSelected.NODE
+              : state.selectedWalletType;
   const entropy = entropyHex ? hexToUint8Array(entropyHex) : undefined;
   const entropyBytesProvided = providedEntropyBytes ?? 0;
   const { navigate, goBack, setParams } = useNavigation<NavigationProps>();
@@ -168,7 +173,7 @@ const WalletsAdd: React.FC = () => {
 
   const setSelectedWalletType = useCallback(
     (value: ButtonSelected) => {
-      const paramWalletType: Chain | 'VAULT' | 'ARK' =
+      const paramWalletType: Chain | 'VAULT' | 'ARK' | 'NODE' =
         value === ButtonSelected.ONCHAIN ? Chain.ONCHAIN : value === ButtonSelected.OFFCHAIN ? Chain.OFFCHAIN : value;
       setParams({
         selectedWalletType: paramWalletType,
@@ -211,6 +216,10 @@ const WalletsAdd: React.FC = () => {
     confirmResetEntropy(ButtonSelected.ARK);
   }, [confirmResetEntropy]);
 
+  const handleOnLightningNodeButtonPressed = useCallback(() => {
+    confirmResetEntropy(ButtonSelected.NODE);
+  }, [confirmResetEntropy]);
+
   const handleOnLightningButtonPressed = useCallback(() => {
     confirmResetEntropy(ButtonSelected.OFFCHAIN);
   }, [confirmResetEntropy]);
@@ -245,6 +254,8 @@ const WalletsAdd: React.FC = () => {
       createLightningWallet();
     } else if (selectedWalletType === ButtonSelected.ARK) {
       createLightningArkWallet();
+    } else if (selectedWalletType === ButtonSelected.NODE) {
+      createLightningNodeWallet();
     } else if (selectedWalletType === ButtonSelected.ONCHAIN) {
       let w: HDSegwitBech32Wallet | HDLegacyP2PKHWallet | HDTaprootWallet;
 
@@ -357,6 +368,24 @@ const WalletsAdd: React.FC = () => {
     });
   };
 
+  const createLightningNodeWallet = async () => {
+    if (wallets.some(w => w instanceof LightningNodeWallet)) {
+      setIsLoading(false);
+      return presentAlert({ message: loc.ortix_ln.one_node });
+    }
+    const wallet = new LightningNodeWallet();
+    wallet.setLabel(label || LightningNodeWallet.typeReadable);
+    // making the words blocks JS for several seconds (scrypt): let the spinner show first
+    await new Promise(resolve => setTimeout(resolve, 100));
+    await wallet.generate();
+    // the node starts by itself as soon as the wallet is in the storage (useLightningNode)
+    addWallet(wallet);
+    await saveToDisk();
+
+    triggerHapticFeedback(HapticFeedbackTypes.NotificationSuccess);
+    navigate('PleaseBackup', { walletID: wallet.getID() });
+  };
+
   const navigateToImportWallet = () => {
     navigate('ImportWallet');
   };
@@ -433,6 +462,15 @@ const WalletsAdd: React.FC = () => {
             onPress={handleOnVaultButtonPressed}
             size={styles.button}
           />
+          {isLndAvailable() ? (
+            <WalletButton
+              buttonType="LightningNode"
+              testID="ActivateLightningNodeButton"
+              active={selectedWalletType === ButtonSelected.NODE}
+              onPress={handleOnLightningNodeButtonPressed}
+              size={styles.button}
+            />
+          ) : null}
           {isNfcAvailable() ? (
             <WalletButton
               buttonType="OrtixNfc"

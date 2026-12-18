@@ -15,6 +15,8 @@ import { HDAezeedWallet } from '../../class/wallets/hd-aezeed-wallet';
 import { HDSegwitBech32Wallet } from '../../class/wallets/hd-segwit-bech32-wallet';
 import { LegacyWallet } from '../../class/wallets/legacy-wallet';
 import { LightningArkWallet } from '../../class/wallets/lightning-ark-wallet';
+import { LightningNodeWallet } from '../../class/wallets/lightning-node-wallet';
+import { useLndStatus } from '../../hooks/useLndStatus';
 import { MultisigHDWallet } from '../../class/wallets/multisig-hd-wallet';
 import { SegwitBech32Wallet } from '../../class/wallets/segwit-bech32-wallet';
 import { SegwitP2SHWallet } from '../../class/wallets/segwit-p2sh-wallet';
@@ -186,6 +188,7 @@ const WalletDetails: React.FC = () => {
     fetchArkAddress();
   }, [wallet]);
 
+  const lndStatus = useLndStatus();
   const [isRestoringSwaps, setIsRestoringSwaps] = useState<boolean>(false);
   const onRestoreSwapsPressed = useCallback(async () => {
     if (wallet.type !== LightningArkWallet.type) return;
@@ -235,7 +238,7 @@ const WalletDetails: React.FC = () => {
     } catch (_) {}
   }, [navigateToOverviewAndDeleteWallet, wallet]);
 
-  const handleDeleteButtonTapped = useCallback(() => {
+  const confirmDelete = useCallback(() => {
     triggerHapticFeedback(HapticFeedbackTypes.NotificationWarning);
     presentAlert({
       title: loc.wallets.details_delete_wallet,
@@ -271,6 +274,21 @@ const WalletDetails: React.FC = () => {
       options: { cancelable: false },
     });
   }, [isBiometricUseCapableAndEnabled, navigateToOverviewAndDeleteWallet, presentWalletHasBalanceAlert, wallet]);
+
+  const handleDeleteButtonTapped = useCallback(() => {
+    if (!(wallet instanceof LightningNodeWallet) || wallet.channels.length === 0) {
+      confirmDelete();
+      return;
+    }
+    presentAlert({
+      title: loc.wallets.details_delete_wallet,
+      message: loc.ortix_ln.delete_has_channels,
+      buttons: [
+        { text: loc._.cancel, style: 'cancel' },
+        { text: loc.ortix_ln.delete_anyway, style: 'destructive', onPress: confirmDelete },
+      ],
+    });
+  }, [confirmDelete, wallet]);
 
   const createBip329Backup = useCallback(
     () => createBip329WalletHistoryBackup(wallet, txMetadata, addressMetadata),
@@ -741,6 +759,13 @@ const WalletDetails: React.FC = () => {
                 <>
                   <Text style={[styles.textLabel1, stylesHook.textLabel1]}>{loc.wallets.details_connected_to.toLowerCase()}</Text>
                   <BlueText>{wallet.getBaseURI()}</BlueText>
+                </>
+              )}
+
+              {wallet.type === LightningNodeWallet.type && lndStatus.pubkey && (
+                <>
+                  <Text style={[styles.textLabel1, stylesHook.textLabel1]}>{loc.wallets.identity_pubkey.toLowerCase()}</Text>
+                  <CopyTextToClipboard text={lndStatus.pubkey} />
                 </>
               )}
 
