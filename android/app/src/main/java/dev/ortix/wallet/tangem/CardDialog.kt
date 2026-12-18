@@ -77,7 +77,7 @@ class CardDialog(private val activity: Activity, private val nfc: NfcManager) : 
         code = d.findViewById(R.id.ortixSheetCode)
         ok = d.findViewById(R.id.ortixSheetOk)
         cancel = d.findViewById(R.id.ortixSheetCancel)
-        cancel.setOnClickListener { nfc.reader.stopSession(cancelled = true) }
+        cancel.setOnClickListener { cancelSession() }
         dialog = d
         d.show()
         visible.value = true
@@ -95,7 +95,19 @@ class CardDialog(private val activity: Activity, private val nfc: NfcManager) : 
         code.visibility = View.GONE
         ok.visibility = View.GONE
         cancel.visibility = View.VISIBLE
+        cancel.text = "Annulla"
+        cancel.setOnClickListener { cancelSession() }
     } }
+
+    /**
+     * Asks the session to stop. A session that already ended (an error stops it) or that hangs never answers,
+     * and the sheet must never stay on screen: it closes by itself shortly after.
+     */
+    private fun cancelSession() {
+        nfc.reader.stopSession(cancelled = true)
+        val current = dialog
+        ui.postDelayed({ if (dialog === current) close() }, CANCEL_GRACE_MS)
+    }
 
     /** Sheet of a sticker session; without [onCancel] the user cannot interrupt (a write is in progress). */
     fun sticker(t: String, b: String, spinning: Boolean = false, iconRes: Int = R.drawable.ortix_ic_tap, onCancel: (() -> Unit)? = null) {
@@ -133,8 +145,15 @@ class CardDialog(private val activity: Activity, private val nfc: NfcManager) : 
     override fun onWrongCard(wrongValueType: WrongValueType) =
         show("Non è il dispositivo giusto", "Questo wallet appartiene a un'altra carta o a un altro anello. Avvicina quello giusto.", false, R.drawable.ortix_ic_warning)
 
-    override fun onError(error: TangemError) =
+    /** The session is over: the button only closes the sheet, the app shows what to do next. */
+    override fun onError(error: TangemError) {
         show("Qualcosa non va", describe(error), false, R.drawable.ortix_ic_warning)
+        ui.post {
+            if (dialog == null) return@post
+            cancel.text = "Chiudi"
+            cancel.setOnClickListener { close() }
+        }
+    }
 
     override fun onSessionStopped(message: Message?, onDialogHidden: () -> Unit) {
         show("Fatto", "Puoi allontanare ${thing()}.", false, R.drawable.ortix_ic_done)
@@ -170,7 +189,6 @@ class CardDialog(private val activity: Activity, private val nfc: NfcManager) : 
                 answered = true
                 code.visibility = View.GONE
                 ok.visibility = View.GONE
-                cancel.setOnClickListener { nfc.reader.stopSession(cancelled = true) }
                 show("Avvicina di nuovo ${thing()}", null, false)
                 callback(r)
             }
@@ -233,6 +251,8 @@ class CardDialog(private val activity: Activity, private val nfc: NfcManager) : 
     }
 
     companion object {
+        private const val CANCEL_GRACE_MS = 1500L
+
         /** Italian explanation of the errors a user can actually run into. */
         fun describe(error: TangemError): String = when (error) {
             is TangemSdkError.UserCancelled -> "Operazione annullata."
