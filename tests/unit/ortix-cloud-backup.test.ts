@@ -66,6 +66,12 @@ describe('channel backup on Google Drive', () => {
     assert.ok(!wallet.needsChannelBackup());
   });
 
+  it('a new folder gets the backup at once, even with the same channels', async () => {
+    const before = native.saved.length;
+    await wallet.saveBackupNow();
+    assert.strictEqual(native.saved.length, before + 1);
+  });
+
   it('names the file after the node, so two wallets never share it', async () => {
     const other = new LightningNodeWallet();
     await other.generate();

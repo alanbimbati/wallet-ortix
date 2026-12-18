@@ -124,13 +124,20 @@ const LightningBackup: React.FC = () => {
       const path = await chooseBackupFolder();
       if (path === null) return;
       if (hasChannels) node.backupPath = path;
-      presentAlert({ message: hasChannels ? loc.formatString(loc.ortix_ln.folder_done, { path }) : loc.ortix_ln.folder_done_empty });
+      // the native side writes only the file it kept, which an older version may not have named
+      await node.saveBackupNow();
+      const { error } = await folderBackupStatus();
+      if (error) throw new Error(loc.formatString(loc.ortix_ln.folder_error, { error }));
+      presentAlert({
+        message: hasChannels ? loc.formatString(loc.ortix_ln.folder_done, { path: node.backupPath }) : loc.ortix_ln.folder_done_empty,
+      });
     });
 
   const onResetFolder = () =>
     perform(async () => {
       const path = await resetBackupFolder();
       if (hasChannels) node.backupPath = path;
+      await node.saveBackupNow();
     });
 
   const phoneNote = (): string => {

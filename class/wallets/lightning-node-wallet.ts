@@ -689,6 +689,14 @@ export class LightningNodeWallet extends LightningCustodianWallet {
     if (telegram.isCurrentSent) this.backedUpChannels = this.savedChannels;
   }
 
+  /** Writes the backup again now, from the node: after the user picks a new place for the copy on the phone. */
+  async saveBackupNow(): Promise<void> {
+    // forgotten first: if the node is not ready yet, the next autoBackup writes it
+    this.savedChannels = [];
+    if (this.channels.length > 0) this._assertReady();
+    await this.autoBackup();
+  }
+
   /** The same name everywhere: Download, cloud, shared copies. The node id tells two wallets apart. */
   backupFileName(): string {
     return `wallet-ortix-channels-${nodeIdFor(this.secret).slice(0, 8)}.txt`;
