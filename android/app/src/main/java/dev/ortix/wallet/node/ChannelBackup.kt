@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.os.Build
 import android.os.Environment
@@ -37,6 +38,8 @@ class ChannelBackup(context: Context) {
     private val current = File(app.filesDir, "ortix-channel-backup.txt")
     /** The copy in Google Drive, or wherever the user put it. Its own preferences: [disconnect] clears the Telegram ones. */
     val cloud = CloudCopy(app)
+    /** The folder on the phone chosen by the user (a Syncthing folder, say). Without one: Download/Wallet Ortix. */
+    val folder = LocalFolder(app)
 
     class Refused(val status: Int) : IOException("HTTP $status")
 
@@ -50,7 +53,8 @@ class ChannelBackup(context: Context) {
         val tmp = File(app.filesDir, current.name + ".tmp")
         tmp.writeText(contents)
         if (!tmp.renameTo(current)) throw IOException("Backup not saved")
-        val path = saveInDownloads(name, contents)
+        prefs.edit().putString(NAME, name).apply()
+        val path = saveOnPhone(name, contents)
         // the local copy is made: a cloud that fails is shown in the backup screen and tried again every day
         runCatching { saveInCloud() }
         return path
@@ -80,6 +84,43 @@ class ChannelBackup(context: Context) {
     fun unlinkCloud() {
         cloud.unlink()
         if (!isConnected) WorkManager.getInstance(app).cancelUniqueWork(WORK)
+    }
+
+    /** Where the phone copy goes, for the user: the chosen folder or Download */
+    val phonePlace get() = folder.label ?: "${Environment.DIRECTORY_DOWNLOADS}/$FOLDER"
+
+    /** The folder the user just picked: the current backup is written there now, and every new one after. */
+    fun chooseFolder(tree: Uri): String {
+        val previous = folder.uri
+        folder.link(tree)
+        val path = try {
+            val name = prefs.getString(NAME, null)
+            if (hasFile && name != null) folder.write(name, current.readText()) else phonePlace
+        } catch (e: Exception) {
+            folder.unlink()
+            previous?.let { runCatching { folder.link(it) } }
+            throw e
+        }
+        if (previous != null && previous != tree) folder.release(previous)
+        return path
+    }
+
+    /** Back to Download/Wallet Ortix. The file in the old folder stays, it belongs to the user. */
+    fun resetFolder(): String {
+        folder.uri?.let(folder::release)
+        folder.unlink()
+        val name = prefs.getString(NAME, null)
+        return if (hasFile && name != null) saveInDownloads(name, current.readText()) else phonePlace
+    }
+
+    private fun saveOnPhone(name: String, contents: String): String {
+        if (!folder.isLinked) return saveInDownloads(name, contents)
+        // a folder that is gone (deleted, access taken away) must not leave the phone without a copy
+        return try {
+            folder.write(name, contents)
+        } catch (e: Exception) {
+            saveInDownloads(name, contents)
+        }
     }
 
     /** No channels left: nothing to send anymore. The copy in Download stays, it belongs to the user. */
@@ -174,6 +215,7 @@ class ChannelBackup(context: Context) {
         private const val CONNECTED = "connected"
         private const val LAST_SENT = "lastSent"
         private const val SENT_HASH = "sentHash"
+        private const val NAME = "name"
 
         internal fun sha256(text: String) =
             MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
@@ -194,6 +236,83 @@ class DailyBackupWorker(context: Context, params: WorkerParameters) : Worker(con
             if (e.status == 404) Result.failure() else Result.retry()
         } catch (e: Exception) {
             if (runAttemptCount < 5) Result.retry() else Result.failure()
+        }
+    }
+}
+
+/**
+ * A folder on the phone picked with Android's folder picker (ACTION_OPEN_DOCUMENT_TREE), for example one synced by
+ * Syncthing. The backup keeps its name there and is overwritten at every change, so the sync sees one file.
+ */
+class LocalFolder(context: Context) {
+    private val app = context.applicationContext
+    private val prefs = app.getSharedPreferences("ortix_local_folder", Context.MODE_PRIVATE)
+    private val resolver = app.contentResolver
+
+    val uri: Uri? get() = prefs.getString(URI, null)?.let(Uri::parse)
+    val isLinked get() = uri != null
+    /** Why the last write failed (the backup then went to Download), null if it worked */
+    val error: String? get() = prefs.getString(ERROR, null)
+    /** "Syncthing/Wallet" for primary:Syncthing/Wallet, null without a folder */
+    val label: String? get() = uri?.let { labelOf(DocumentsContract.getTreeDocumentId(it)) }
+
+    fun link(tree: Uri) {
+        resolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        prefs.edit().clear().putString(URI, tree.toString()).apply()
+    }
+
+    fun unlink() {
+        prefs.edit().clear().apply()
+    }
+
+    fun release(tree: Uri) {
+        runCatching { resolver.releasePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+    }
+
+    /** Writes the file (created the first time) and returns its path for the user. */
+    fun write(name: String, contents: String): String {
+        val tree = uri ?: throw IOException("No folder")
+        try {
+            val file = find(tree, name) ?: DocumentsContract.createDocument(
+                resolver,
+                DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree)),
+                "text/plain",
+                name,
+            ) ?: throw IOException("Cannot create $name")
+            (resolver.openOutputStream(file, "wt") ?: throw FileNotFoundException(file.toString())).use { it.write(contents.toByteArray()) }
+            prefs.edit().remove(ERROR).apply()
+            return "${label ?: ""}/$name"
+        } catch (e: Exception) {
+            prefs.edit().putString(ERROR, e.message ?: e.javaClass.simpleName).apply()
+            throw e
+        }
+    }
+
+    private fun find(tree: Uri, name: String): Uri? {
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        return resolver.query(
+            children,
+            arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME),
+            null,
+            null,
+            null,
+        )?.use {
+            while (it.moveToNext()) {
+                if (it.getString(1) == name) return@use DocumentsContract.buildDocumentUriUsingTree(tree, it.getString(0))
+            }
+            null
+        }
+    }
+
+    companion object {
+        private const val URI = "uri"
+        private const val ERROR = "error"
+
+        /** primary:Syncthing/Wallet → Syncthing/Wallet; 1234-ABCD:Backup → 1234-ABCD/Backup (SD card) */
+        fun labelOf(documentId: String): String {
+            val (volume, path) = documentId.split(':', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+            val root = if (volume == "primary") "" else volume
+            return listOf(root, path).filter { it.isNotEmpty() }.joinToString("/").ifEmpty { "/" }
         }
     }
 }

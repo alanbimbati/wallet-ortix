@@ -5,6 +5,8 @@ import { LightningNodeWallet } from '../class/wallets/lightning-node-wallet';
 import { errorMessage } from '../helpers/errorMessage';
 import { useStorage } from './context/useStorage';
 
+const NODE_START_DELAY_MS = 3000;
+
 /**
  * Wallet Ortix: starts the Lightning node as soon as the wallets are loaded, and keeps its wallet up to date:
  * balance and history are read again when something happens on the node, and a planned channel is opened once funded.
@@ -55,8 +57,22 @@ const useLightningNode = () => {
 
   useEffect(() => {
     if (!nodeID) return;
-    nodeRef.current?.startNode().catch(e => console.log('[useLightningNode] start failed:', errorMessage(e)));
-    return onLndActivity(refresh);
+    // after the first screen is drawn and usable: the balances shown come from the disk, the node can wait a moment
+    let started = false;
+    const start = () => {
+      if (started) return;
+      started = true;
+      nodeRef.current?.startNode().catch(e => console.log('[useLightningNode] start failed:', errorMessage(e)));
+    };
+    // when the JS thread is first idle, at the latest after a few seconds
+    const idle = requestIdleCallback(start);
+    const timer = setTimeout(start, NODE_START_DELAY_MS);
+    const off = onLndActivity(refresh);
+    return () => {
+      cancelIdleCallback(idle);
+      clearTimeout(timer);
+      off();
+    };
   }, [nodeID, refresh]);
 };
 

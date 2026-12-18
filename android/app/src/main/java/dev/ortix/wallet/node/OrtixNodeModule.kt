@@ -19,14 +19,25 @@ class OrtixNodeModule(private val ctx: ReactApplicationContext) : ReactContextBa
     // Uploads wait for Tor: they must not hold up the start of the node.
     private val torThread = Executors.newSingleThreadExecutor()
     private val backupThread = Executors.newSingleThreadExecutor()
+    private val lndThread = Executors.newSingleThreadExecutor()
     private var torPort = 0
     private var feeRelay: FeeRelay? = null
     /** the backup screen waits for the file picker */
     private var cloudPick: Promise? = null
+    /** ...or for the folder picker */
+    private var folderPick: Promise? = null
 
     init {
         ctx.addActivityEventListener(object : ActivityEventListener {
             override fun onActivityResult(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?) {
+                if (requestCode == PICK_FOLDER) {
+                    val promise = folderPick ?: return
+                    folderPick = null
+                    val tree = data?.data
+                    if (resultCode != Activity.RESULT_OK || tree == null) return promise.resolve(null)
+                    backupThread.answer(promise) { backup.chooseFolder(tree) }
+                    return
+                }
                 if (requestCode != PICK_CLOUD) return
                 val promise = cloudPick ?: return
                 cloudPick = null
@@ -52,6 +63,13 @@ class OrtixNodeModule(private val ctx: ReactApplicationContext) : ReactContextBa
         } catch (e: Exception) {
             promise.reject("E_NODE", e.message ?: e.javaClass.simpleName, e)
         }
+    }
+
+    /** liblnd.so is not linked with the app (patch of react-native-turbo-lnd): loaded here, before the first call. */
+    @ReactMethod
+    fun preloadLnd(promise: Promise) = lndThread.answer(promise) {
+        System.loadLibrary("lnd")
+        null
     }
 
     /** Starts Tor for the rest of the app's life and gives its SOCKS port, without waiting for the connection. */
@@ -125,6 +143,35 @@ class OrtixNodeModule(private val ctx: ReactApplicationContext) : ReactContextBa
         }
     }
 
+    /** Opens the folder picker. Resolves the new path, or null if the user goes back. */
+    @ReactMethod
+    fun folderChoose(promise: Promise) {
+        val activity = ctx.currentActivity ?: return promise.reject("E_NODE", "No activity")
+        folderPick?.resolve(null)
+        folderPick = promise
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
+        )
+        try {
+            activity.startActivityForResult(intent, PICK_FOLDER)
+        } catch (e: Exception) {
+            folderPick = null
+            promise.reject("E_NODE", e.message ?: e.javaClass.simpleName, e)
+        }
+    }
+
+    @ReactMethod
+    fun folderReset(promise: Promise) = backupThread.answer(promise) { backup.resetFolder() }
+
+    @ReactMethod
+    fun folderStatus(promise: Promise) = backupThread.answer(promise) {
+        Arguments.createMap().apply {
+            putBoolean("isCustom", backup.folder.isLinked)
+            putString("place", backup.phonePlace)
+            putString("error", backup.folder.error)
+        }
+    }
+
     @ReactMethod
     fun cloudStatus(promise: Promise) = backupThread.answer(promise) {
         Arguments.createMap().apply {
@@ -157,6 +204,7 @@ class OrtixNodeModule(private val ctx: ReactApplicationContext) : ReactContextBa
 }
 
 private const val PICK_CLOUD = 0x0b7c
+private const val PICK_FOLDER = 0x0b7d
 
 class OrtixNodePackage : ReactPackage {
     override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> = listOf(OrtixNodeModule(reactContext))

@@ -7,6 +7,10 @@ import { Linking, StyleSheet } from 'react-native';
 import { showFilePickerAndReadFile, writeFileAndExport } from '../../blue_modules/fs';
 import {
   BACKUP_BOT_LINK,
+  chooseBackupFolder,
+  FolderBackupStatus,
+  folderBackupStatus,
+  resetBackupFolder,
   CloudBackupStatus,
   cloudBackupStatus,
   connectTelegramBackup,
@@ -43,6 +47,7 @@ const LightningBackup: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [telegram, setTelegram] = useState<TelegramBackupStatus>();
   const [cloud, setCloud] = useState<CloudBackupStatus>();
+  const [folder, setFolder] = useState<FolderBackupStatus>();
   const wallet = wallets.find(w => w.getID() === walletID);
   const node = wallet instanceof LightningNodeWallet ? wallet : undefined;
 
@@ -52,6 +57,9 @@ const LightningBackup: React.FC = () => {
       .catch(e => console.log('[LightningBackup]', errorMessage(e)));
     cloudBackupStatus()
       .then(setCloud)
+      .catch(e => console.log('[LightningBackup]', errorMessage(e)));
+    folderBackupStatus()
+      .then(setFolder)
       .catch(e => console.log('[LightningBackup]', errorMessage(e)));
   }, []);
   useFocusEffect(reload);
@@ -111,6 +119,27 @@ const LightningBackup: React.FC = () => {
       ],
     });
 
+  const onChooseFolder = () =>
+    perform(async () => {
+      const path = await chooseBackupFolder();
+      if (path === null) return;
+      if (hasChannels) node.backupPath = path;
+      presentAlert({ message: hasChannels ? loc.formatString(loc.ortix_ln.folder_done, { path }) : loc.ortix_ln.folder_done_empty });
+    });
+
+  const onResetFolder = () =>
+    perform(async () => {
+      const path = await resetBackupFolder();
+      if (hasChannels) node.backupPath = path;
+    });
+
+  const phoneNote = (): string => {
+    if (folder?.error) return loc.formatString(loc.ortix_ln.folder_error, { error: folder.error });
+    if (node.backupPath && hasChannels) return loc.formatString(loc.ortix_ln.backup_phone_path, { path: node.backupPath });
+    if (folder?.isCustom) return loc.formatString(loc.ortix_ln.folder_empty, { path: folder.place });
+    return loc.ortix_ln.backup_phone_empty;
+  };
+
   const onLinkCloud = () =>
     perform(async () => {
       if (!(await linkCloudBackup(node.backupFileName()))) return;
@@ -157,11 +186,17 @@ const LightningBackup: React.FC = () => {
       <SettingsFootnote style={styles.intro}>{loc.ortix_ln.backup_what}</SettingsFootnote>
 
       <SettingsSection title={loc.ortix_ln.backup_phone}>
-        <SettingsFootnote style={styles.note}>
-          {node.backupPath && hasChannels
-            ? loc.formatString(loc.ortix_ln.backup_phone_path, { path: node.backupPath })
-            : loc.ortix_ln.backup_phone_empty}
-        </SettingsFootnote>
+        <SettingsFootnote style={styles.note}>{phoneNote()}</SettingsFootnote>
+        <SettingsListItem
+          title={loc.ortix_ln.folder_choose}
+          subtitle={loc.ortix_ln.folder_choose_hint}
+          subtitleNumberOfLines={0}
+          onPress={onChooseFolder}
+          disabled={busy}
+          chevron
+          testID="BackupFolderChoose"
+        />
+        {folder?.isCustom && <SettingsListItem title={loc.ortix_ln.folder_reset} onPress={onResetFolder} disabled={busy} />}
         <SettingsListItem
           title={loc.ortix_ln.backup_share}
           onPress={onShare}

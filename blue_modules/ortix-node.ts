@@ -16,6 +16,19 @@ interface OrtixNodeNative {
   cloudStatus(): Promise<CloudBackupStatus>;
   cloudSave(): Promise<void>;
   cloudUnlink(): Promise<void>;
+  preloadLnd(): Promise<void>;
+  folderChoose(): Promise<string | null>;
+  folderReset(): Promise<string>;
+  folderStatus(): Promise<FolderBackupStatus>;
+}
+
+/** The copy on the phone: Download/Wallet Ortix, or a folder the user picked (a Syncthing folder, say). */
+export interface FolderBackupStatus {
+  isCustom: boolean;
+  /** the folder, as a path for the user */
+  place: string;
+  /** why the last write in the picked folder failed (the copy then went to Download) */
+  error: string | null;
 }
 
 /** The copy in a file the user created with Android's picker: Google Drive, or another app that offers a place there. */
@@ -48,8 +61,11 @@ const BACKUP_URL = 'http://labgc62qpn5erwqns23fherl65lzombgvpjpzvgpc54hi6lm7lrz3
 export const BACKUP_BOT_LINK = 'https://t.me/OrtixifyBot?startchannel&admin=post_messages';
 
 const NO_CLOUD: CloudBackupStatus = { isLinked: false, place: '', fileName: '', lastSaved: 0, isCurrentSaved: false, error: null };
+const DOWNLOAD: FolderBackupStatus = { isCustom: false, place: 'Download/Wallet Ortix', error: null };
 const OFF: TelegramBackupStatus = { isConnected: false, lastSent: 0, isCurrentSent: false };
 
+/** Loads LND's library on a background thread: the first call into it would otherwise load it on the JS thread. */
+export const preloadLnd = async (): Promise<void> => native?.preloadLnd();
 /** SOCKS port of the Tor inside the app, undefined where there is none (tests). Tor goes on connecting on its own. */
 export const startTor = async (): Promise<number | undefined> => native?.startTor();
 export const awaitTor = async (): Promise<void> => native?.awaitTor();
@@ -72,3 +88,9 @@ export const linkCloudBackup = async (fileName: string): Promise<boolean> => (aw
 export const cloudBackupStatus = async (): Promise<CloudBackupStatus> => (await native?.cloudStatus()) ?? NO_CLOUD;
 export const saveCloudBackup = async (): Promise<void> => native?.cloudSave();
 export const unlinkCloudBackup = async (): Promise<void> => native?.cloudUnlink();
+
+/** Opens Android's folder picker. @returns the new path of the backup, null if the user went back */
+export const chooseBackupFolder = async (): Promise<string | null> => (await native?.folderChoose()) ?? null;
+/** Back to Download/Wallet Ortix. @returns the path of the backup */
+export const resetBackupFolder = async (): Promise<string> => (await native?.folderReset()) ?? '';
+export const folderBackupStatus = async (): Promise<FolderBackupStatus> => (await native?.folderStatus()) ?? DOWNLOAD;

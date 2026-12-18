@@ -10,7 +10,7 @@ import RNFS from 'react-native-fs';
 
 import { errorMessage } from '../helpers/errorMessage';
 import loc from '../loc';
-import { awaitTor, relayFees, startTor } from './ortix-node';
+import { awaitTor, relayFees, startTor, preloadLnd } from './ortix-node';
 import { uint8ArrayToHex } from './uint8array-extras';
 
 type Lnd = typeof import('react-native-turbo-lnd');
@@ -224,11 +224,13 @@ const networkArgs = async (torOnly: boolean): Promise<string[]> => {
 };
 
 const run = async (seed: string, recover: boolean, torOnly: boolean): Promise<void> => {
+  // liblnd.so is loaded here, off the JS thread and while Tor starts: on a slow phone it takes seconds (scripts/gen-lnd-lazy.py)
+  const loaded = preloadLnd();
   const lnd = getLnd();
   const dir = nodeDirFor(seed);
   const isFirstStart = !(await RNFS.exists(`${dir}/data/chain/bitcoin/${lndConfig.network}/wallet.db`));
   await RNFS.mkdir(dir);
-  const network = await networkArgs(torOnly);
+  const [network] = await Promise.all([networkArgs(torOnly), loaded]);
   // the headers are downloaded outside Tor: with Tor only they come from the peers, which is slower
   await lnd.start([await nodeArgs(dir, isFirstStart && !torOnly), ...network].join(' '));
 

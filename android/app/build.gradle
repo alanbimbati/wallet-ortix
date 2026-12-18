@@ -7,8 +7,8 @@ apply plugin: "com.facebook.react"
  * By default you don't need to apply any configuration, just uncomment the lines you need.
  */
 react {
-    // Ortix: compress the JS bundle so an arm64 APK stays under Telegram's 50 MB bot limit
-    enableBundleCompression = true
+    // Ortix: not compressed, so Android maps the bundle from the APK at start instead of inflating 13.7 MB (the APK is 74 MB anyway with LND)
+    enableBundleCompression = false
     /* Folders */
     //   The root of your project, i.e. where "package.json" lives. Default is '../..'
     // root = file("../../")
@@ -94,7 +94,7 @@ android {
         applicationId "dev.ortix.wallet"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 5
+        versionCode 6
         versionName "8.0.5"
         testBuildType System.getProperty('testBuildType', 'debug')
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'

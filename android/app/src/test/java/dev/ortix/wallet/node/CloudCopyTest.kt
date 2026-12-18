@@ -17,4 +17,11 @@ class CloudCopyTest {
         assertEquals(6, bytes.size)
         assertEquals("abc", String(bytes).trim())
     }
+
+    @Test
+    fun theFolderIsShownAsAPath() {
+        assertEquals("Syncthing/Wallet", LocalFolder.labelOf("primary:Syncthing/Wallet"))
+        assertEquals("1234-ABCD/Backup", LocalFolder.labelOf("1234-ABCD:Backup"))
+        assertEquals("/", LocalFolder.labelOf("primary:"))
+    }
 }
