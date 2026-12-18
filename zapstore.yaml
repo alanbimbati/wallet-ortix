@@ -10,7 +10,7 @@ description: |
   - **Adesivo NFC + password**: il seed di un wallet viene cifrato (scrypt + AES-256-GCM), scritto su un adesivo NTAG215, NTAG216 o compatibile e tolto dal telefono. Per firmare servono adesivo e password.
   - **Funzioni da hot wallet**: invio, invio multiplo, scelta delle monete, RBF, CPFP, firma di messaggi e PSBT, payjoin.
   - **Nodo Lightning sul telefono**: un vero LND (neutrino) dentro l'app, con Tor. Apri i tuoi canali, privati, verso un nodo suggerito (per esempio Barattolo) o uno a scelta: niente server di terzi, niente percentuale su ogni pagamento. Per un canale più grande ne apri un secondo verso lo stesso nodo.
-  - **Backup dei canali in automatico**: nella cartella Download, su Google Drive (o un'altra app del selettore file, come Nextcloud) e ogni giorno in un tuo canale Telegram. È cifrato con le tue 24 parole. Ripristino su un altro telefono: 24 parole + file.
+  - **Backup dei canali in automatico**: nella cartella Download o in una a tua scelta (per esempio sincronizzata con Syncthing), su Google Drive (o un'altra app del selettore file, come Nextcloud) e ogni giorno in un tuo canale Telegram. È cifrato con le tue 24 parole. Ripristino su un altro telefono: 24 parole + file.
   - **Tutto il resto di BlueWallet**: wallet normali, multisig, sola lettura.
   - Nessuna analisi, nessun tracciamento, notifiche push disattivate.
 
@@ -24,7 +24,7 @@ description: |
 
   ---
 
-  **Wallet Ortix** is an unofficial BlueWallet fork with NFC wallets: the phone shows balance and addresses, and signing needs a tap of a Tangem card or ring, or of an NTAG215/216 sticker holding your password-encrypted seed. Sending, coin control, RBF, CPFP, message and PSBT signing and payjoin are supported. It also runs a real Lightning node (LND, neutrino, Tor) on the phone, with private channels and automatic encrypted channel backups to Download, Google Drive (or any file-picker app) and Telegram. No analytics, no tracking, push notifications off. The NFC part is experimental and sticker writing is not yet confirmed on real chips: keep a paper backup of your seed and start with small amounts. arm64 only. Not affiliated with BlueWallet or Tangem.
+  **Wallet Ortix** is an unofficial BlueWallet fork with NFC wallets: the phone shows balance and addresses, and signing needs a tap of a Tangem card or ring, or of an NTAG215/216 sticker holding your password-encrypted seed. Sending, coin control, RBF, CPFP, message and PSBT signing and payjoin are supported. It also runs a real Lightning node (LND, neutrino, Tor) on the phone, with private channels and automatic encrypted channel backups to Download or a folder of your choice (e.g. synced by Syncthing), Google Drive (or any file-picker app) and Telegram. No analytics, no tracking, push notifications off. The NFC part is experimental and sticker writing is not yet confirmed on real chips: keep a paper backup of your seed and start with small amounts. arm64 only. Not affiliated with BlueWallet or Tangem.
 license: MIT
 website: https://ortix.vercel.app/
 tags: [bitcoin, wallet, nfc, tangem, self-custody]
