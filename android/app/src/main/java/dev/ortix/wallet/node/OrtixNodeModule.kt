@@ -201,6 +201,25 @@ class OrtixNodeModule(private val ctx: ReactApplicationContext) : ReactContextBa
         backup.disconnect()
         null
     }
+
+    /** Node online with the app closed: starts the service or changes its notification. */
+    @ReactMethod
+    fun keepOnline(channelName: String, title: String, text: String, promise: Promise) = backupThread.answer(promise) {
+        NodeService.show(ctx, channelName, title, text)
+        null
+    }
+
+    @ReactMethod
+    fun stopKeepOnline(promise: Promise) = backupThread.answer(promise) {
+        NodeService.stop(ctx)
+        null
+    }
+
+    @ReactMethod
+    fun notifyReceived(channelName: String, title: String, text: String, promise: Promise) = backupThread.answer(promise) {
+        NodeService.received(ctx, channelName, title, text)
+        null
+    }
 }
 
 private const val PICK_CLOUD = 0x0b7c

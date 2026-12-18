@@ -132,6 +132,8 @@ export class LightningNodeWallet extends LightningCustodianWallet {
   backupPath: string = '';
   /** all the traffic of the node through Tor; applies from the next start of the app */
   torOnly: boolean = false;
+  /** the node stays online with the app closed, behind a notification always shown */
+  alwaysOnline: boolean = true;
 
   async generate(): Promise<void> {
     this.secret = CipherSeed.random().toMnemonic();

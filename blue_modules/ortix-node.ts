@@ -20,6 +20,9 @@ interface OrtixNodeNative {
   folderChoose(): Promise<string | null>;
   folderReset(): Promise<string>;
   folderStatus(): Promise<FolderBackupStatus>;
+  keepOnline(channelName: string, title: string, text: string): Promise<void>;
+  stopKeepOnline(): Promise<void>;
+  notifyReceived(channelName: string, title: string, text: string): Promise<void>;
 }
 
 /** The copy on the phone: Download/Wallet Ortix, or a folder the user picked (a Syncthing folder, say). */
@@ -94,3 +97,10 @@ export const chooseBackupFolder = async (): Promise<string | null> => (await nat
 /** Back to Download/Wallet Ortix. @returns the path of the backup */
 export const resetBackupFolder = async (): Promise<string> => (await native?.folderReset()) ?? '';
 export const folderBackupStatus = async (): Promise<FolderBackupStatus> => (await native?.folderStatus()) ?? DOWNLOAD;
+
+/** Keeps the node online with the app closed, behind a notification always shown; called again it changes the notification. */
+export const keepNodeOnline = async (channelName: string, title: string, text: string): Promise<void> =>
+  native?.keepOnline(channelName, title, text);
+export const stopKeepingNodeOnline = async (): Promise<void> => native?.stopKeepOnline();
+export const notifyPaymentReceived = async (channelName: string, title: string, text: string): Promise<void> =>
+  native?.notifyReceived(channelName, title, text);

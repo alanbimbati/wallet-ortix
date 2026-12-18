@@ -34,6 +34,8 @@ export interface LndStatus {
 
 /** lnrpc.WalletState */
 const WalletState = { NON_EXISTING: 0, LOCKED: 1, RPC_ACTIVE: 3, SERVER_ACTIVE: 4 } as const;
+/** lnrpc.Invoice.InvoiceState.SETTLED */
+const INVOICE_SETTLED = 1;
 
 // Headers of the first 980,000 blocks (~110 MB), so the first start takes a minute or two instead of fetching them
 // all from peers. At a fixed height the files never change: with the hash pinned here the site need not be trusted.
@@ -67,6 +69,7 @@ let rpcReady = false;
 let pollTimer: ReturnType<typeof setTimeout> | undefined;
 const statusListeners = new Set<(s: LndStatus) => void>();
 const activityListeners = new Set<() => void>();
+const receivedListeners = new Set<(sats: number) => void>();
 
 // Loaded on first use: the native module exists on Android only, and the protobufs are heavy.
 export const getLnd = (): Lnd => require('react-native-turbo-lnd');
@@ -87,6 +90,14 @@ export const onLndActivity = (listener: () => void): (() => void) => {
   activityListeners.add(listener);
   return () => {
     activityListeners.delete(listener);
+  };
+};
+
+/** Called when one of our invoices is paid, with the sats received. */
+export const onPaymentReceived = (listener: (sats: number) => void): (() => void) => {
+  receivedListeners.add(listener);
+  return () => {
+    receivedListeners.delete(listener);
   };
 };
 
@@ -198,7 +209,14 @@ const poll = async () => {
 const subscribeActivity = () => {
   const lnd = getLnd();
   const onError = (e: string) => console.log('[ortix-lnd] stream closed:', e);
-  lnd.subscribeInvoices({}, notifyActivity, onError);
+  lnd.subscribeInvoices(
+    {},
+    invoice => {
+      notifyActivity();
+      if (invoice.state === INVOICE_SETTLED) receivedListeners.forEach(l => l(Number(invoice.amtPaidSat)));
+    },
+    onError,
+  );
   lnd.subscribeChannelEvents({}, notifyActivity, onError);
   lnd.subscribeTransactions({}, notifyActivity, onError);
 };

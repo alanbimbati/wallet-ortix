@@ -16,6 +16,7 @@ import { errorMessage } from '../../helpers/errorMessage';
 import selectWallet from '../../helpers/select-wallet';
 import { unlockWithBiometrics, useBiometrics } from '../../hooks/useBiometrics';
 import { useStorage } from '../../hooks/context/useStorage';
+import { updateNodeNotification } from '../../hooks/useLightningNode';
 import { lndStatusText, useLndStatus } from '../../hooks/useLndStatus';
 import { useOpenTransaction } from '../../hooks/useOpenTransaction';
 import loc, { formatBalance } from '../../loc';
@@ -154,6 +155,12 @@ const LightningChannels: React.FC = () => {
       presentAlert({ message: loc.ortix_ln.tor_restart });
     });
 
+  const onAlwaysOnline = (value: boolean) =>
+    perform(async () => {
+      node.alwaysOnline = value;
+      updateNodeNotification(value);
+    });
+
   const retryPlan = () =>
     perform(async () => {
       if (node.plannedChannel) node.plannedChannel = { ...node.plannedChannel, error: undefined };
@@ -284,6 +291,13 @@ const LightningChannels: React.FC = () => {
           subtitleNumberOfLines={0}
           switch={{ value: node.torOnly, onValueChange: onTorOnly, disabled: busy }}
           switchTestID="TorOnlySwitch"
+        />
+        <SettingsListItem
+          title={loc.ortix_ln.always_online}
+          subtitle={loc.ortix_ln.always_online_hint}
+          subtitleNumberOfLines={0}
+          switch={{ value: node.alwaysOnline, onValueChange: onAlwaysOnline, disabled: busy }}
+          switchTestID="AlwaysOnlineSwitch"
           bottomDivider={false}
         />
       </SettingsSection>
