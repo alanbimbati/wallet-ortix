@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -35,8 +36,8 @@ class ChannelBackup(context: Context) {
     private val app = context.applicationContext
     private val prefs = app.getSharedPreferences("ortix_channel_backup", Context.MODE_PRIVATE)
     private val current = File(app.filesDir, "ortix-channel-backup.txt")
-    /** The copy in Google Drive. Its own preferences: [disconnect] clears the Telegram ones. */
-    val drive = DriveBackup(app)
+    /** The copy in Google Drive, or wherever the user put it. Its own preferences: [disconnect] clears the Telegram ones. */
+    val cloud = CloudCopy(app)
     /** The folder on the phone chosen by the user (a Syncthing folder, say). Without one: Download/Wallet Ortix. */
     val folder = LocalFolder(app)
 
@@ -47,37 +48,41 @@ class ChannelBackup(context: Context) {
     val hasFile get() = current.exists()
     val isCurrentSent get() = hasFile && prefs.getString(SENT_HASH, null) == sha256(current.readText())
 
-    /** Keeps the backup for the next uploads and writes it on the phone and in Drive. Returns where, for the user. */
+    /** Keeps the backup for the next uploads and writes it in Download and in the cloud file. Returns where, for the user. */
     fun save(name: String, contents: String): String {
         val tmp = File(app.filesDir, current.name + ".tmp")
         tmp.writeText(contents)
         if (!tmp.renameTo(current)) throw IOException("Backup not saved")
         prefs.edit().putString(NAME, name).apply()
         val path = saveOnPhone(name, contents)
-        // the local copy is made: a Drive write that fails is shown in the backup screen and tried again every day
-        runCatching { saveToDrive() }
+        // the local copy is made: a cloud that fails is shown in the backup screen and tried again every day
+        runCatching { saveInCloud() }
         return path
     }
 
-    val isDriveCurrent get() = hasFile && drive.isCurrent(current.readText())
+    val isCloudCurrent get() = hasFile && cloud.isCurrent(current.readText())
 
-    /** Writes the last saved backup in Drive, if the user logged in and it is not there yet. */
-    fun saveToDrive() {
-        val name = prefs.getString(NAME, null)
-        if (!drive.isLinked || !hasFile || name == null) return
+    /** Writes the last saved backup in the cloud file, if there is one and it is not there yet. */
+    fun saveInCloud() {
+        if (!cloud.isLinked || !hasFile) return
         val contents = current.readText()
-        if (!drive.isCurrent(contents)) drive.write(name, contents)
+        if (!cloud.isCurrent(contents)) cloud.write(contents)
     }
 
-    /** Right after the login: the current backup goes up now, every new one after, and once a day if one failed. */
-    fun linkDrive(name: String) {
-        prefs.edit().putString(NAME, name).apply()
-        runCatching { saveToDrive() } // shown in the backup screen if it fails; the login stays
+    /** The file the user just created in the picker: from now on it gets every new backup. */
+    fun linkCloud(uri: Uri) {
+        cloud.link(uri)
+        try {
+            saveInCloud()
+        } catch (e: Exception) {
+            cloud.unlink()
+            throw e
+        }
         scheduleDaily()
     }
 
-    fun unlinkDrive() {
-        drive.unlink()
+    fun unlinkCloud() {
+        cloud.unlink()
         if (!isConnected) WorkManager.getInstance(app).cancelUniqueWork(WORK)
     }
 
@@ -167,7 +172,7 @@ class ChannelBackup(context: Context) {
         scheduleDaily()
     }
 
-    /** Once a day, even with the app closed: Telegram, and Drive if the last write failed. */
+    /** Once a day, even with the app closed: Telegram, and the cloud file if the last write failed. */
     private fun scheduleDaily() {
         val daily = PeriodicWorkRequestBuilder<DailyBackupWorker>(24, TimeUnit.HOURS)
             .setInitialDelay(24, TimeUnit.HOURS) // the app sends the first one itself
@@ -177,7 +182,7 @@ class ChannelBackup(context: Context) {
     }
 
     fun disconnect() {
-        if (!drive.isLinked) WorkManager.getInstance(app).cancelUniqueWork(WORK)
+        if (!cloud.isLinked) WorkManager.getInstance(app).cancelUniqueWork(WORK)
         prefs.edit().clear().apply()
     }
 
@@ -221,8 +226,8 @@ class ChannelBackup(context: Context) {
 class DailyBackupWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
         val backup = ChannelBackup(applicationContext)
-        // Drive out of reach (login expired, no network) must not stop the Telegram copy
-        val cloud = runCatching { backup.saveToDrive() }
+        // a cloud file that cannot be written (deleted, access taken away) must not stop the Telegram copy
+        val cloud = runCatching { backup.saveInCloud() }
         return try {
             backup.send()
             if (cloud.isFailure && runAttemptCount < 5) Result.retry() else Result.success()
@@ -308,6 +313,101 @@ class LocalFolder(context: Context) {
             val (volume, path) = documentId.split(':', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
             val root = if (volume == "primary") "" else volume
             return listOf(root, path).filter { it.isNotEmpty() }.joinToString("/").ifEmpty { "/" }
+        }
+    }
+}
+
+/**
+ * A copy of the backup in a file the user created with Android's file picker: Google Drive, or any other app that offers
+ * a place there (Nextcloud, a USB stick...). No Google library and no login in this app: the provider's app does the
+ * upload, also when the phone is offline at the time of the write.
+ */
+class CloudCopy(context: Context) {
+    private val app = context.applicationContext
+    private val prefs = app.getSharedPreferences("ortix_cloud_backup", Context.MODE_PRIVATE)
+    private val resolver = app.contentResolver
+
+    val uri: Uri? get() = prefs.getString(URI, null)?.let(Uri::parse)
+    val isLinked get() = uri != null
+    /** Shown to the user: the app that holds the file, and its name */
+    val place get() = prefs.getString(PLACE, "") ?: ""
+    val fileName get() = prefs.getString(NAME, "") ?: ""
+    val lastSaved get() = prefs.getLong(LAST, 0)
+    /** Why the last write failed, null if it worked */
+    val error: String? get() = prefs.getString(ERROR, null)
+
+    fun isCurrent(contents: String) = prefs.getString(HASH, null) == ChannelBackup.sha256(contents)
+
+    fun link(uri: Uri) {
+        resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        val name = runCatching {
+            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+        }.getOrNull()
+        val place = runCatching {
+            val pm = app.packageManager
+            uri.authority?.let { pm.resolveContentProvider(it, 0)?.applicationInfo?.loadLabel(pm)?.toString() }
+        }.getOrNull()
+        prefs.edit().clear().putString(URI, uri.toString()).putString(NAME, name ?: "").putString(PLACE, place ?: "").apply()
+    }
+
+    fun unlink() {
+        uri?.let { runCatching { resolver.releasePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) } }
+        prefs.edit().clear().apply()
+    }
+
+    /** Writes and reads back. Throws, and remembers why, if the file is gone or the contents did not arrive whole. */
+    fun write(contents: String) {
+        val target = uri ?: return
+        try {
+            val previous = prefs.getInt(SIZE, 0)
+            val written = writeTruncating(target, contents) ?: writePadded(target, contents, previous)
+            val back = resolver.openInputStream(target)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: throw FileNotFoundException(target.toString())
+            if (back.trim() != contents.trim()) throw IOException("The file does not hold what was written")
+            prefs.edit()
+                .putString(HASH, ChannelBackup.sha256(contents))
+                .putInt(SIZE, written)
+                .putLong(LAST, System.currentTimeMillis())
+                .remove(ERROR)
+                .apply()
+        } catch (e: Exception) {
+            prefs.edit().putString(ERROR, e.message ?: e.javaClass.simpleName).apply()
+            throw e
+        }
+    }
+
+    /** null when the provider does not support "wt" */
+    private fun writeTruncating(target: Uri, contents: String): Int? {
+        val stream = try {
+            resolver.openOutputStream(target, "wt")
+        } catch (e: IllegalArgumentException) {
+            null
+        } catch (e: UnsupportedOperationException) {
+            null
+        } ?: return null
+        val bytes = contents.toByteArray()
+        stream.use { it.write(bytes) }
+        return bytes.size
+    }
+
+    /** Some providers cannot truncate: a shorter backup is padded with newlines, which the restore ignores. */
+    private fun writePadded(target: Uri, contents: String, previous: Int): Int {
+        val bytes = padded(contents, previous)
+        (resolver.openOutputStream(target, "w") ?: throw FileNotFoundException(target.toString())).use { it.write(bytes) }
+        return bytes.size
+    }
+
+    companion object {
+        private const val URI = "uri"
+        private const val NAME = "name"
+        private const val PLACE = "place"
+        private const val HASH = "hash"
+        private const val SIZE = "size"
+        private const val LAST = "last"
+        private const val ERROR = "error"
+
+        fun padded(contents: String, size: Int): ByteArray {
+            val bytes = contents.toByteArray()
+            return if (bytes.size >= size) bytes else bytes + ByteArray(size - bytes.size) { '\n'.code.toByte() }
         }
     }
 }

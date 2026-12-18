@@ -11,14 +11,12 @@ import {
   FolderBackupStatus,
   folderBackupStatus,
   resetBackupFolder,
-  cancelDriveLogin,
-  DriveBackupStatus,
-  driveBackupStatus,
+  CloudBackupStatus,
+  cloudBackupStatus,
   connectTelegramBackup,
-  loginDriveBackup,
-  readDriveBackup,
-  saveDriveBackup,
-  unlinkDriveBackup,
+  linkCloudBackup,
+  saveCloudBackup,
+  unlinkCloudBackup,
   disconnectTelegramBackup,
   sendTelegramBackup,
   TelegramBackupStatus,
@@ -48,8 +46,7 @@ const LightningBackup: React.FC = () => {
   const isReady = useLndStatus().phase === 'ready';
   const [busy, setBusy] = useState(false);
   const [telegram, setTelegram] = useState<TelegramBackupStatus>();
-  const [drive, setDrive] = useState<DriveBackupStatus>();
-  const [loggingIn, setLoggingIn] = useState(false);
+  const [cloud, setCloud] = useState<CloudBackupStatus>();
   const [folder, setFolder] = useState<FolderBackupStatus>();
   const wallet = wallets.find(w => w.getID() === walletID);
   const node = wallet instanceof LightningNodeWallet ? wallet : undefined;
@@ -58,8 +55,8 @@ const LightningBackup: React.FC = () => {
     telegramBackupStatus()
       .then(setTelegram)
       .catch(e => console.log('[LightningBackup]', errorMessage(e)));
-    driveBackupStatus()
-      .then(setDrive)
+    cloudBackupStatus()
+      .then(setCloud)
       .catch(e => console.log('[LightningBackup]', errorMessage(e)));
     folderBackupStatus()
       .then(setFolder)
@@ -79,7 +76,6 @@ const LightningBackup: React.FC = () => {
     } catch (e) {
       const code = errorCode(e);
       let message = errorMessage(e);
-      if (code === 'E_CANCELLED') return;
       if (code === 'E_HTTP_404') message = loc.ortix_ln.telegram_not_linked;
       else if (code === 'E_HTTP_502') message = loc.ortix_ln.telegram_refused;
       else if (code?.startsWith('E_HTTP_') || code === 'E_NODE') message = loc.ortix_ln.telegram_unreachable;
@@ -103,36 +99,23 @@ const LightningBackup: React.FC = () => {
       });
     });
 
-  const restore = (read: () => Promise<string | null>) =>
-    perform(async () => {
-      const data = await read();
-      if (!data) return;
-      await node.restoreChannelBackup(data);
-      presentAlert({ message: loc.ortix_ln.backup_restore_done });
-    });
-
-  const fromFile = async () => (await showFilePickerAndReadFile()).data || null;
-
-  const fromDrive = async () => {
-    if (!(await driveBackupStatus()).isLinked) await login();
-    const data = await readDriveBackup(node.backupFileName());
-    if (data === null) {
-      const { account } = await driveBackupStatus();
-      presentAlert({ message: loc.formatString(loc.ortix_ln.drive_restore_none, { account }) });
-    }
-    return data;
-  };
-
   const onRestore = () =>
     presentAlert({
       title: loc.ortix_ln.backup_restore,
       message: loc.ortix_ln.backup_restore_ask,
       buttons: [
         { text: loc._.cancel, style: 'cancel' },
-        ...(drive?.isConfigured
-          ? [{ text: loc.ortix_ln.drive_restore, style: 'destructive' as const, onPress: () => restore(fromDrive) }]
-          : []),
-        { text: loc.ortix_ln.backup_restore_file, style: 'destructive', onPress: () => restore(fromFile) },
+        {
+          text: loc._.ok,
+          style: 'destructive',
+          onPress: () =>
+            perform(async () => {
+              const { data } = await showFilePickerAndReadFile();
+              if (!data) return;
+              await node.restoreChannelBackup(data);
+              presentAlert({ message: loc.ortix_ln.backup_restore_done });
+            }),
+        },
       ],
     });
 
@@ -157,40 +140,25 @@ const LightningBackup: React.FC = () => {
     return loc.ortix_ln.backup_phone_empty;
   };
 
-  const login = async () => {
-    setLoggingIn(true);
-    try {
-      await loginDriveBackup(node.backupFileName());
-    } finally {
-      setLoggingIn(false);
-    }
-  };
-
-  const onLogin = () =>
+  const onLinkCloud = () =>
     perform(async () => {
-      await login();
+      if (!(await linkCloudBackup(node.backupFileName()))) return;
       await node.autoBackup();
-      const status = await driveBackupStatus();
-      if (status.error) return;
-      presentAlert({
-        message: hasChannels
-          ? loc.formatString(loc.ortix_ln.drive_done, { account: status.account })
-          : loc.formatString(loc.ortix_ln.drive_done_empty, { account: status.account }),
-      });
+      presentAlert({ message: hasChannels ? loc.ortix_ln.cloud_done : loc.ortix_ln.cloud_done_empty });
     });
 
-  const onSaveDrive = () =>
+  const onSaveCloud = () =>
     perform(async () => {
-      await saveDriveBackup();
+      await saveCloudBackup();
       await node.autoBackup();
-      presentAlert({ message: loc.formatString(loc.ortix_ln.drive_done, { account: drive?.account ?? '' }) });
+      presentAlert({ message: loc.ortix_ln.cloud_done });
     });
 
-  const driveNote = (status: DriveBackupStatus): string => {
-    const account = loc.formatString(loc.ortix_ln.drive_account, { account: status.account || '?' });
-    if (status.error) return `${account}\n${loc.formatString(loc.ortix_ln.drive_error, { error: status.error })}`;
-    if (status.lastSaved === 0) return `${account}\n${loc.ortix_ln.drive_first_on_channel}`;
-    return `${account}\n${loc.formatString(loc.ortix_ln.drive_last, { date: dayjs(status.lastSaved).format('LLL') })}`;
+  const cloudNote = (status: CloudBackupStatus): string => {
+    if (status.error) return loc.formatString(loc.ortix_ln.cloud_error, { error: status.error });
+    const where = loc.formatString(loc.ortix_ln.cloud_where, { place: status.place || '?', file: status.fileName });
+    if (status.lastSaved === 0) return `${where}\n${loc.ortix_ln.cloud_done_empty}`;
+    return `${where}\n${loc.formatString(loc.ortix_ln.cloud_last, { date: dayjs(status.lastSaved).format('LLL') })}`;
   };
 
   const onCopyMessage = () =>
@@ -238,34 +206,32 @@ const LightningBackup: React.FC = () => {
         />
       </SettingsSection>
 
-      {drive?.isLinked ? (
-        <SettingsSection title={loc.ortix_ln.drive_title}>
-          <SettingsFootnote style={styles.note}>{driveNote(drive)}</SettingsFootnote>
-          <SettingsListItem title={loc.ortix_ln.drive_save} onPress={onSaveDrive} disabled={busy || !hasChannels} />
+      {cloud?.isLinked ? (
+        <SettingsSection title={loc.ortix_ln.cloud_title}>
+          <SettingsFootnote style={styles.note}>{cloudNote(cloud)}</SettingsFootnote>
+          <SettingsListItem title={loc.ortix_ln.cloud_save} onPress={onSaveCloud} disabled={busy || !hasChannels} />
           <SettingsListItem
-            title={loc.ortix_ln.drive_unlink}
-            onPress={() => perform(unlinkDriveBackup)}
+            title={loc.ortix_ln.cloud_unlink}
+            onPress={() => perform(unlinkCloudBackup)}
             disabled={busy}
             bottomDivider={false}
           />
         </SettingsSection>
-      ) : drive?.isConfigured ? (
-        <SettingsSection title={loc.ortix_ln.drive_title}>
-          <SettingsFootnote style={styles.note}>{loggingIn ? loc.ortix_ln.drive_in_browser : loc.ortix_ln.drive_explain}</SettingsFootnote>
-          {loggingIn ? (
-            <SettingsListItem title={loc._.cancel} onPress={cancelDriveLogin} bottomDivider={false} />
-          ) : (
-            <SettingsListItem
-              title={loc.ortix_ln.drive_login}
-              onPress={onLogin}
-              disabled={busy}
-              chevron
-              bottomDivider={false}
-              testID="DriveBackupLogin"
-            />
-          )}
+      ) : (
+        <SettingsSection title={loc.ortix_ln.cloud_title}>
+          <SettingsFootnote style={styles.note}>{loc.ortix_ln.cloud_explain}</SettingsFootnote>
+          <SettingsListItem
+            title={loc.ortix_ln.cloud_link}
+            subtitle={loc.ortix_ln.cloud_link_hint}
+            subtitleNumberOfLines={0}
+            onPress={onLinkCloud}
+            disabled={busy || !isReady}
+            chevron
+            bottomDivider={false}
+            testID="CloudBackupLink"
+          />
         </SettingsSection>
-      ) : null}
+      )}
 
       {telegram?.isConnected ? (
         <SettingsSection title={loc.ortix_ln.telegram_title}>

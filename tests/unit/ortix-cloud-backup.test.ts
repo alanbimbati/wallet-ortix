@@ -2,10 +2,11 @@ import assert from 'assert';
 
 import { LightningNodeWallet, NodeChannel } from '../../class/wallets/lightning-node-wallet';
 
-// the native side: the phone folder, Google Drive and Telegram
+// the native side: Download, the cloud file and Telegram
 const native = {
   saved: [] as string[],
-  drive: { isConfigured: true, isLinked: false, account: '', lastSaved: 0, isCurrentSaved: false, error: null as string | null },
+  cloud: { isLinked: false, place: '', fileName: '', lastSaved: 0, isCurrentSaved: false, error: null as string | null },
+  unlinked: 0,
 };
 jest.mock('../../blue_modules/ortix-node', () => ({
   saveBackupFile: async (name: string) => {
@@ -13,7 +14,10 @@ jest.mock('../../blue_modules/ortix-node', () => ({
     return `Download/Wallet Ortix/${name}`;
   },
   clearBackupFile: async () => {},
-  driveBackupStatus: async () => native.drive,
+  cloudBackupStatus: async () => native.cloud,
+  unlinkCloudBackup: async () => {
+    native.unlinked++;
+  },
   telegramBackupStatus: async () => ({ isConnected: false, lastSent: 0, isCurrentSent: false }),
   sendTelegramBackup: async () => {},
   disconnectTelegramBackup: async () => {},
@@ -50,25 +54,27 @@ describe('channel backup on Google Drive', () => {
     assert.ok(wallet.needsChannelBackup());
   });
 
-  it('a second channel to the same node is written again, and counts once it is in Drive', async () => {
-    native.drive = { ...native.drive, isLinked: true, account: 'alan@example.com' };
+  it('a second channel to the same node is written again, and counts once it is in the cloud file', async () => {
+    native.cloud = { ...native.cloud, isLinked: true, place: 'Drive', fileName: wallet.backupFileName() };
     wallet.channels.push(channel('bb:1'));
     await wallet.autoBackup();
     assert.strictEqual(native.saved.length, 2);
     assert.ok(wallet.needsChannelBackup(), 'the write failed: still asking');
-    native.drive = { ...native.drive, isCurrentSaved: true, lastSaved: Date.now() };
+    native.cloud = { ...native.cloud, isCurrentSaved: true, lastSaved: Date.now() };
     await wallet.autoBackup();
     assert.strictEqual(native.saved.length, 2, 'same channels: nothing new to write');
     assert.ok(!wallet.needsChannelBackup());
   });
 
-  it('names the file after the node, so two wallets never share it, and a new phone finds it from the seed', async () => {
+  it('names the file after the node, so two wallets never share it', async () => {
     const other = new LightningNodeWallet();
     await other.generate();
     assert.match(wallet.backupFileName(), /^wallet-ortix-channels-[0-9a-f]{8}\.txt$/);
     assert.notStrictEqual(other.backupFileName(), wallet.backupFileName());
-    const restored = new LightningNodeWallet();
-    restored.setSecret(wallet.getSecret());
-    assert.strictEqual(restored.backupFileName(), wallet.backupFileName());
+  });
+
+  it('stops writing in the file when the wallet is deleted', async () => {
+    await wallet.onDelete();
+    assert.strictEqual(native.unlinked, 1);
   });
 });
