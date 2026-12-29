@@ -1,10 +1,10 @@
 repository: https://github.com/alanbimbati/wallet-ortix
 release_source: ./android/app/build/outputs/apk/release/app-release.apk
 metadata_sources: []
-name: Wallet Ortix
-summary: Wallet Bitcoin con firma NFC (Tangem o adesivo con password) e un nodo Lightning vero sul telefono.
+name: Ortix Wallet
+summary: Wallet Bitcoin con firma NFC e un nodo Lightning sul telefono. Fork non ufficiale di BlueWallet.
 description: |
-  **Wallet Ortix** è un fork non ufficiale di BlueWallet con i wallet NFC: il telefono mostra saldo e indirizzi, ma per firmare serve il tocco.
+  **Ortix Wallet** è un fork non ufficiale di BlueWallet con i wallet NFC: il telefono mostra saldo e indirizzi, ma per firmare serve il tocco.
 
   - **Carta o anello Tangem**: le chiavi restano nel chip. Un solo tocco firma tutta la transazione.
   - **Adesivo NFC + password**: il seed di un wallet viene cifrato (scrypt + AES-256-GCM), scritto su un adesivo NTAG215, NTAG216 o compatibile e tolto dal telefono. Per firmare servono adesivo e password.
@@ -20,12 +20,15 @@ description: |
 
   Limiti: con Tangem niente taproot, silent payments e LNURL-auth; NTAG213 è troppo piccolo. Solo telefoni arm64.
 
-  Non è affiliato a BlueWallet né a Tangem. Basato su BlueWallet (MIT) e sul core MIT dell'SDK Tangem.
+  **Non provata su un telefono vero, né con NFC e Tangem, fotocamera o rete principale.** L'aggiornamento con portafogli dentro è provato solo con APK di prova su emulatore.
+
+  Non è affiliato a BlueWallet né a Tangem. Basato su BlueWallet (MIT) e sul core MIT dell'SDK Tangem. L'APK contiene anche codice GPL-3 (Tor, parti di LND, kbls): l'insieme è distribuito sotto GPL-3, con sorgenti e avvisi nella release su GitHub.
 
   ---
 
-  **Wallet Ortix** is an unofficial BlueWallet fork with NFC wallets: the phone shows balance and addresses, and signing needs a tap of a Tangem card or ring, or of an NTAG215/216 sticker holding your password-encrypted seed. Sending, coin control, RBF, CPFP, message and PSBT signing and payjoin are supported. It also runs a real Lightning node (LND, neutrino, Tor) on the phone, which stays online with the app closed (behind a notification, no Google services), with private channels and automatic encrypted channel backups to Download or a folder of your choice (e.g. synced by Syncthing), Google Drive (or any file-picker app) and Telegram. No analytics, no tracking, push notifications off. The NFC part is experimental and sticker writing is not yet confirmed on real chips: keep a paper backup of your seed and start with small amounts. arm64 only. Not affiliated with BlueWallet or Tangem.
-license: MIT
+  **Ortix Wallet** is an unofficial BlueWallet fork with NFC wallets: the phone shows balance and addresses, and signing needs a tap of a Tangem card or ring, or of an NTAG215/216 sticker holding your password-encrypted seed. Sending, coin control, RBF, CPFP, message and PSBT signing and payjoin are supported. It also runs a real Lightning node (LND, neutrino, Tor) on the phone, which stays online with the app closed (behind a notification, no Google services), with private channels and automatic encrypted channel backups to Download or a folder of your choice (e.g. synced by Syncthing), Google Drive (or any file-picker app) and Telegram. No analytics, no tracking, push notifications off. The NFC part is experimental and sticker writing is not yet confirmed on real chips: keep a paper backup of your seed and start with small amounts. arm64 only. **Not tested on a real phone, with NFC/Tangem, the camera or mainnet.** The APK as a whole is distributed under GPL-3; sources and notices are in the GitHub release. Not affiliated with BlueWallet or Tangem.
+release_notes: ./zapstore/novita.md
+license: GPL-3.0-only
 website: https://ortix.vercel.app/
 tags: [bitcoin, wallet, nfc, tangem, self-custody]
 icon: ./zapstore/icon-512.png
@@ -33,4 +36,3 @@ images:
   - ./zapstore/shot1.png
   - ./zapstore/shot2.png
   - ./zapstore/shot3.png
-  - ./zapstore/shot4.png
