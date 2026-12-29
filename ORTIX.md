@@ -80,8 +80,8 @@ Payjoin: cancelling the second tap still pays, with the original transaction (al
 - **Stickers:** the Tangem reader passes NTAG stickers on to the sticker handler.
 
 **Branding and privacy:**
-- **Identity:** app name "Wallet Ortix", applicationId `dev.ortix.wallet`.
-- **Third-party services:** the Firebase/Google Services plugin is not applied. Bugsnag (crash reports) is removed: no library, no API key. There is no analytics of any kind, so the "Disable Analytics" switch is gone too. Push registration with BlueWallet's servers is off. The app still talks to the Electrum server, the exchange-rate provider and the services the user opens (Lightning/Ark, block explorer).
+- **Identity:** app name "Ortix Wallet" (Wallet Ortix up to 8.0.8; the folder of the channel copies is still `Download/Wallet Ortix`), applicationId `dev.ortix.wallet`.
+- **Third-party services:** nothing from Google is in the APK (no Play Services, no Firebase, see below). Bugsnag (crash reports) is removed: no library, no API key. There is no analytics of any kind, so the "Disable Analytics" switch is gone too. Push registration with BlueWallet's servers is off. The app still talks to the Electrum server, the exchange-rate provider and the services the user opens (Lightning/Ark, block explorer).
 
 ## Build
 ```sh
@@ -93,8 +93,10 @@ Signing: `android/keystore.properties` (ignored by git) points to `~/.android-ke
 NDK: the build uses the installed 30.0.16248370 (upstream uses 28.2).
 
 ## Licences
-- BlueWallet: MIT.
-- Tangem SDK: MIT up to `3f3599b` (8 July 2025), proprietary afterwards. Only the MIT revision is used.
+- The APK as a whole is **GPL-3**: it contains Tor built with its GPL parts, `kbls` (used by the Tangem core) and `breez/refcount` inside LND. Whoever gets the APK must get the source of this version too (GPL-3, section 6).
+- The app's own code stays MIT (BlueWallet). Tangem SDK: MIT up to `3f3599b` (8 July 2025), proprietary afterwards. Only the MIT revision is used.
+- The Licenses screen reads `models/ortixLicences.json`. After a dependency change, update the delivery package inventories and run `python3 -I scripts/gen-licences.py <package>`.
+- No test library in the release APK: `verifyNoTestLibraries` fails the build (junit came with SpongyCastle, and its EPL does not go with the GPL).
 - Personal use only until 16 December 2026, then submitted to Zapstore at the user's request.
 
 ## Zapstore
@@ -114,11 +116,15 @@ Il bot accetta file fino a 50 MB: compila solo arm64 (`./gradlew :app:assembleRe
 - Scrivere su un chip che ha già un wallet non sovrascrive mai al primo tocco: il nativo risponde `E_NOT_EMPTY` (userInfo `tagId` o `cardId`/`backupCards`), l'app chiede conferma e riprova solo su quel chip. Su Tangem il vecchio wallet viene cancellato con `PurgeWalletCommand` (le carte di backup collegate lo tengono).
 - Icona: sorgente in `ortix-icon/icon.svg` (adaptive: `drawable/ortix_launcher_*`, PNG legacy generati con Inkscape).
 
-## Niente Firebase / push
+## Niente Google Play Services
 
-Il fork compila senza `google-services.json`, quindi senza notifiche push su Android:
-- `isNotificationsCapable` è falso su Android (nessuna richiesta di permessi, nessun indirizzo inviato al server push di BlueWallet);
-- la patch di `react-native-notifications` salta `FcmToken.refreshToken()` se Firebase non è inizializzato (prima crashava l'app, ad esempio aprendo Ricevi).
+L'APK non contiene niente di Google, così su un telefono degooglizzato l'app si comporta esattamente come sugli altri.
+
+- `android/build.gradle` esclude i gruppi `com.google.android.gms`, `com.google.firebase` e `com.android.installreferrer` in tutti i moduli: una dipendenza nuova che li tirasse dentro fa fallire la build invece di entrare di nascosto. Niente `google-services.json`, niente plugin `com.google.gms.google-services`.
+- La patch di `react-native-notifications` toglie `firebase-messaging`, il servizio FCM dal manifest e `FirebaseApp.initializeApp()`. Restano le notifiche locali (Ark), che non usano Google.
+- `react-native-device-info` non tira più `play-services-iid` né l'install referrer del Play Store (cercava i Play Services per reflection a ogni avvio).
+- Lo scanner QR è `react-native-camera-kit-no-google`: niente ML Kit.
+- Niente push su Android: `isNotificationsCapable` è falso (nessuna richiesta di permessi, nessun indirizzo inviato al server push di BlueWallet). I pagamenti Lightning arrivano lo stesso, il nodo resta online nel servizio in foreground.
 
 ## Marchio e acquisto
 
@@ -127,5 +133,5 @@ Il fork compila senza `google-services.json`, quindi senza notifiche push su And
 - Accenti verdi Ortix al posto del blu BlueWallet: `components/themes.ts`, gradiente del QR, `res/values*/colors.xml`.
 - Segmented control: l'etichetta selezionata ora è bianca sul colore di accento (prima era invisibile).
 - About: logo Wallet Ortix, link a ortix.vercel.app e al GitHub di BlueWallet (upstream); tolti "Lascia una recensione" (puntava allo store di BlueWallet) e i social di BlueWallet.
-- Testi: "BlueWallet" → "Wallet Ortix" dove indica l'app (en/it). Chiavi `about_review` e `about_sm_telegram` rimosse da tutte le lingue.
+- Testi: "BlueWallet" → "Ortix Wallet" dove indica l'app, in tutte le lingue (da 8.0.9; resta "BlueWallet" per il progetto d'origine). Se si riprendono i `loc/*.json` di upstream, va rifatto. Chiavi `about_review` e `about_sm_telegram` rimosse da tutte le lingue.
 - Niente GroundControl: `majorTomToGroundControl` esce subito senza push; voce Notifiche nascosta in Impostazioni › Rete su Android.

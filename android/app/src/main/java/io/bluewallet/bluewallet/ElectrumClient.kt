@@ -13,13 +13,10 @@ import java.io.InputStreamReader
 import java.io.OutputStream
 import java.net.Socket
 import java.net.SocketTimeoutException
-import java.security.SecureRandom
-import java.security.cert.X509Certificate
-import javax.net.ssl.SSLContext
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLPeerUnverifiedException
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
-import javax.net.ssl.TrustManager
-import javax.net.ssl.X509TrustManager
 
 class ElectrumClient {
     companion object {
@@ -27,14 +24,13 @@ class ElectrumClient {
         private const val MAX_RETRIES = 3
         private const val RETRY_DELAY_MS = 1000L // 1 second delay between retries
         
-        // Default list of Electrum servers to try
+        // TLS only: what a plain connection says could come from anyone on the way. The certificate must be
+        // issued by an authority the phone trusts, for that name, so a server with its own one is not used.
         val hardcodedPeers = listOf(
-            ElectrumServer("electrum1.bluewallet.io", 50001, false),
-            ElectrumServer("electrum2.bluewallet.io", 50001, false),
-            ElectrumServer("electrum3.bluewallet.io", 50001, false),
-            ElectrumServer("electrum1.bluewallet.io", 443, true),
-            ElectrumServer("electrum2.bluewallet.io", 443, true),
-            ElectrumServer("electrum3.bluewallet.io", 443, true)
+            ElectrumServer("electrum1.bluewallet.io", 443),
+            ElectrumServer("electrum2.bluewallet.io", 443),
+            ElectrumServer("electrum3.bluewallet.io", 443),
+            ElectrumServer("electrum.acinq.co", 50002)
         )
     }
 
@@ -44,7 +40,7 @@ class ElectrumClient {
     private var context: Context? = null
     private var networkStatusListener: NetworkStatusListener? = null
     
-    data class ElectrumServer(val host: String, val port: Int, val isSsl: Boolean)
+    data class ElectrumServer(val host: String, val port: Int)
     
     /**
      * Initialize ElectrumClient with application context for network checks
@@ -85,7 +81,6 @@ class ElectrumClient {
      */
     suspend fun connectToNextAvailable(
         servers: List<ElectrumServer> = hardcodedPeers,
-        validateCertificates: Boolean = true,
         connectTimeout: Long = 5000 // 5 seconds
     ): Boolean = withContext(Dispatchers.IO) {
         val startTime = System.currentTimeMillis()
@@ -105,16 +100,16 @@ class ElectrumClient {
             val server = servers[serverIndex]
             if (connected) break
             
-            Log.d(TAG, "Trying server ${serverIndex+1}/${servers.size}: ${server.host}:${server.port} (SSL: ${server.isSsl})")
+            Log.d(TAG, "Trying server ${serverIndex+1}/${servers.size}: ${server.host}:${server.port} (TLS)")
             
             // Try up to MAX_RETRIES times per server
             for (attempt in 1..MAX_RETRIES) {
                 try {
-                    Log.d(TAG, "Connection attempt $attempt/$MAX_RETRIES to ${server.host}:${server.port} (SSL: ${server.isSsl})")
+                    Log.d(TAG, "Connection attempt $attempt/$MAX_RETRIES to ${server.host}:${server.port} (TLS)")
                     val attemptStartTime = System.currentTimeMillis()
                     
                     withTimeout(connectTimeout) {
-                        if (connect(server, validateCertificates)) {
+                        if (connect(server)) {
                             val attemptDuration = System.currentTimeMillis() - attemptStartTime
                             Log.i(TAG, "Successfully connected to ${server.host}:${server.port} in ${attemptDuration}ms")
                             networkStatusListener?.onConnectionSuccess()
@@ -157,18 +152,17 @@ class ElectrumClient {
      * Log the server details upon successful connection
      */
     private fun logServerDetails(server: ElectrumServer) {
-        Log.i(TAG, "Connected to Electrum server: ${server.host}:${server.port} (SSL: ${server.isSsl})")
+        Log.i(TAG, "Connected to Electrum server: ${server.host}:${server.port} (TLS)")
     }
 
     /**
      * Connect to a specific Electrum server with network check
      */
     suspend fun connect(
-        server: ElectrumServer,
-        validateCertificates: Boolean = true
+        server: ElectrumServer
     ): Boolean = withContext(Dispatchers.IO) {
         val startTime = System.currentTimeMillis()
-        Log.d(TAG, "Attempting direct connection to ${server.host}:${server.port} (SSL: ${server.isSsl})")
+        Log.d(TAG, "Attempting direct connection to ${server.host}:${server.port} (TLS)")
 
         var result = false
 
@@ -180,16 +174,11 @@ class ElectrumClient {
 
         try {
             close() // Close any existing connection
-            Log.d(TAG, "Creating ${if (server.isSsl) "SSL " else ""}socket to ${server.host}:${server.port}")
+            Log.d(TAG, "Creating TLS socket to ${server.host}:${server.port}")
 
-            socket = if (server.isSsl) {
-                createSslSocket(server.host, server.port, validateCertificates)
-            } else {
-                Socket(server.host, server.port)
-            }
+            socket = createSslSocket(server.host, server.port)
 
             Log.d(TAG, "Socket created successfully. Setting timeout and getting streams.")
-            socket?.soTimeout = 10000 // 10 seconds read timeout
             outputStream = socket?.getOutputStream()
             inputReader = BufferedReader(InputStreamReader(socket?.getInputStream()))
 
@@ -308,31 +297,27 @@ class ElectrumClient {
     }
     
     /**
-     * Create an SSL socket with optional certificate validation
+     * Android checks the certificate chain during the handshake, but on a raw socket not the name: that is checked here.
      */
-    private fun createSslSocket(host: String, port: Int, validateCertificates: Boolean): SSLSocket {
-        val sslContext = SSLContext.getInstance("TLS")
-        
-        if (!validateCertificates) {
-            val trustAllCerts = arrayOf<TrustManager>(object : X509TrustManager {
-                override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
-                override fun checkClientTrusted(certs: Array<X509Certificate>, authType: String) {}
-                override fun checkServerTrusted(certs: Array<X509Certificate>, authType: String) {}
-            })
-            
-            sslContext.init(null, trustAllCerts, SecureRandom())
-        } else {
-            sslContext.init(null, null, null)
+    private fun createSslSocket(host: String, port: Int): SSLSocket {
+        val sslSocket = SSLSocketFactory.getDefault().createSocket(host, port) as SSLSocket
+        try {
+            sslSocket.soTimeout = 10000 // 10 seconds read timeout
+            sslSocket.startHandshake()
+            if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(host, sslSocket.session)) {
+                throw SSLPeerUnverifiedException("Certificate is not for $host")
+            }
+        } catch (e: Exception) {
+            sslSocket.close()
+            throw e
         }
-        
-        val factory: SSLSocketFactory = sslContext.socketFactory
-        return factory.createSocket(host, port) as SSLSocket
+        return sslSocket
     }
 
     private fun getNextPeer(): ElectrumServer {
         val savedPeer = getSavedPeer()
         return if (savedPeer != null) {
-            Log.d(TAG, "Using saved peer: ${savedPeer.host}:${savedPeer.port} (SSL: ${savedPeer.isSsl})")
+            Log.d(TAG, "Using saved peer: ${savedPeer.host}:${savedPeer.port}")
             savedPeer
         } else {
             Log.d(TAG, "No saved peer found. Using default hardcoded peers.")

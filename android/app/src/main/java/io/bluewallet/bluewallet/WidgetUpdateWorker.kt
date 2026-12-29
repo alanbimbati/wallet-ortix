@@ -172,7 +172,8 @@ class WidgetUpdateWorker(context: Context, workerParams: WorkerParameters) : Cor
             if (!isPriceCached) {
                 showLoadingError(views)
             } else {
-                displayCachedPrice(views, previousPrice, currentTime, preferredCurrency, preferredCurrencyLocale)
+                val fetched = BitcoinPriceWidget.updatedAt(sharedPref.getLong(BitcoinPriceWidget.PRICE_TIME_KEY, 0))
+                displayCachedPrice(views, previousPrice, fetched, preferredCurrency, preferredCurrencyLocale)
             }
         } else {
             if (fetchedPrice != null) {
@@ -201,7 +202,7 @@ class WidgetUpdateWorker(context: Context, workerParams: WorkerParameters) : Cor
     private fun displayCachedPrice(
         views: RemoteViews,
         previousPrice: String?,
-        currentTime: String,
+        updatedAt: String?,
         preferredCurrency: String?,
         preferredCurrencyLocale: String?
     ) {
@@ -214,14 +215,14 @@ class WidgetUpdateWorker(context: Context, workerParams: WorkerParameters) : Cor
             if (parsedPrevious != null) {
                 setTextViewText(R.id.price_value, currencyFormat.format(parsedPrevious.toInt()))
                 setViewVisibility(R.id.price_value, View.VISIBLE)
-                setViewVisibility(R.id.last_updated_label, View.VISIBLE)
-                setViewVisibility(R.id.last_updated_time, View.VISIBLE)
+                setViewVisibility(R.id.last_updated_label, if (updatedAt != null) View.VISIBLE else View.GONE)
+                setViewVisibility(R.id.last_updated_time, if (updatedAt != null) View.VISIBLE else View.GONE)
             } else {
                 setViewVisibility(R.id.price_value, View.GONE)
                 setViewVisibility(R.id.last_updated_label, View.GONE)
                 setViewVisibility(R.id.last_updated_time, View.GONE)
             }
-            setTextViewText(R.id.last_updated_time, currentTime)
+            setTextViewText(R.id.last_updated_time, updatedAt ?: "")
         }
     }
 
@@ -289,6 +290,9 @@ class WidgetUpdateWorker(context: Context, workerParams: WorkerParameters) : Cor
     }
 
     private fun savePrice(sharedPref: SharedPreferences, price: String) {
-        sharedPref.edit().putString("previous_price", price).apply()
+        sharedPref.edit()
+            .putString("previous_price", price)
+            .putLong(BitcoinPriceWidget.PRICE_TIME_KEY, System.currentTimeMillis())
+            .apply()
     }
 }

@@ -296,7 +296,7 @@ const TEMP_EXPORT_PREFIX = 'bluewallet-export-';
 const activeExportPaths = new Set<string>();
 
 const _createTempExportPath = (fileName: string) => {
-  const basePath = RNFS.CachesDirectoryPath || RNFS.TemporaryDirectoryPath;
+  const basePath = `${RNFS.CachesDirectoryPath || RNFS.TemporaryDirectoryPath}/wallet-exports`;
   const prefix = `${basePath}/${TEMP_EXPORT_PREFIX}${Date.now()}`;
   const path = `${prefix}-${fileName}`;
   let candidate = path;
@@ -306,7 +306,7 @@ const _createTempExportPath = (fileName: string) => {
 };
 
 export const cleanupTemporaryExportFiles = async (): Promise<void> => {
-  const basePath = RNFS.CachesDirectoryPath || RNFS.TemporaryDirectoryPath;
+  const basePath = `${RNFS.CachesDirectoryPath || RNFS.TemporaryDirectoryPath}/wallet-exports`;
   try {
     const entries = await RNFS.readDir(basePath);
     await Promise.all(
@@ -421,6 +421,7 @@ const _shareOpen = async (filePath: string, showShareDialog: boolean = false) =>
 export const writeFileAndExport = async function (fileName: string, contents: string, showShareDialog: boolean = true) {
   const sanitizedFileName = _sanitizeFileName(fileName);
   try {
+    await RNFS.mkdir(`${RNFS.CachesDirectoryPath || RNFS.TemporaryDirectoryPath}/wallet-exports`);
     await cleanupTemporaryExportFiles();
     if (!showShareDialog) {
       const sourceFilePath = _createTempExportPath(sanitizedFileName);

@@ -52,7 +52,8 @@ data class MarketData(
         }
         
     companion object {
-        const val PREF_KEY = "market_data"
+        // a new name: what older versions stored may come from a server nobody checked
+        const val PREF_KEY = "market_data_verified"
     }
     
     override fun toString(): String {

@@ -63,11 +63,14 @@ upgrading, verify the bundled framework still supports all three destinations.
 - enables `buildConfig` generation explicitly;
 - replaces the deprecated default `proguard-android.txt` rules with
   `proguard-android-optimize.txt`;
-- changes the autolinking package expression to use `getApplication()`; and
+- changes the autolinking package expression to use `getApplication()`;
 - rewrites `FcmToken.sendTokenToJS()` to obtain the
 `ReactContext` from `ReactHost` first (bridgeless / New Architecture),
 falling back to `ReactInstanceManager` only if that fails — and wraps
-both lookups in `try/catch`.
+both lookups in `try/catch`; and
+- drops Firebase cloud messaging: no `firebase-messaging` dependency, no
+  `FcmInstanceIdListenerService`, no `FirebaseApp.initializeApp()`, and
+  `FcmToken.refreshToken()` only logs.
 
 **Why:** under the New Architecture (bridgeless, RN 0.76+) there is no
 `ReactInstanceManager`. The stock code calls
@@ -76,10 +79,12 @@ both lookups in `try/catch`.
 is unsupported` and crashes the app when the FCM push token is
 delivered.
 
-Wallet Ortix also makes `FcmToken.refreshToken()` return early when no
-`FirebaseApp` is initialized: the fork builds without `google-services.json`,
-and the stock code then crashes the app with `IllegalStateException:
-Default FirebaseApp is not initialized` as soon as the module starts.
+Wallet Ortix has no push notifications on Android (`isNotificationsCapable`
+is false there), so Firebase was only dead weight that pulled Google Play
+Services into the APK. The app must run the same on a degoogled phone, and
+`android/build.gradle` now excludes those groups outright, so the library
+would not even compile against them. Local notifications, the only ones the
+fork posts on Android, need none of it.
 
 **Upstream:** https://github.com/wix/react-native-notifications/issues/1071 (open)
 
@@ -185,3 +190,12 @@ starts.
 **Upstream:** none, fork-specific. When bumping `react-native-turbo-lnd`, run
 `python3 scripts/gen-lnd-lazy.py`, redo the CMake change and
 `npx patch-package react-native-turbo-lnd --exclude '(^package\.json$|/build/|\.so$)'`.
+
+## react-native-share 12.2.6 — private export directory
+
+The patch places base64 shares (including QR images) in internal cache under
+`wallet-exports/`. The app overrides `share_download_paths.xml` to expose only
+that directory, removing the library's broad Download and cache-root paths.
+Standard file exports use the same directory and delete their temporary file
+after the sharing flow. QR image cache files remain private to this directory;
+Android may clear cached files later. No generated build files belong in this patch.

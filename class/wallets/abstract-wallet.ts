@@ -5,6 +5,7 @@ import wif from 'wif';
 import { BitcoinUnit, Chain } from '../../models/bitcoinUnits';
 import { CreateTransactionResult, CreateTransactionUtxo, Transaction, Utxo } from './types';
 import { hexToUint8Array, concatUint8Arrays, uint8ArrayToHex } from '../../blue_modules/uint8array-extras';
+import { isDescriptorDamaged, isUsualBranch } from '../descriptor-import';
 
 type WalletWithPassphrase = AbstractWallet & { getPassphrase: () => string };
 type UtxoMetadata = {
@@ -246,7 +247,11 @@ export class AbstractWallet {
       this.secret.startsWith('sh(') ||
       this.secret.startsWith('tr(')
     ) {
+      // a comma means more than one key, e.g. a tr() script tree, which we can't watch: leave it raw so it fails validation
+      if (this.secret.includes(',') || isDescriptorDamaged(this.secret)) return this;
+
       const xpubIndex = Math.max(this.secret.indexOf('xpub'), this.secret.indexOf('ypub'), this.secret.indexOf('zpub'));
+      if (!isUsualBranch(this.secret.substring(xpubIndex))) return this;
       let fpAndPath;
       if (this.secret.includes('[')) {
         fpAndPath = this.secret.substring(this.secret.indexOf('['), xpubIndex).replace(/[[\]]/g, '');
@@ -254,7 +259,7 @@ export class AbstractWallet {
         // old (or broken) format..? no square brackets, only "()"
         fpAndPath = this.secret.substring(this.secret.indexOf('('), xpubIndex).replace(/[()]/g, '');
       }
-      const xpub = this.secret.substring(xpubIndex).replace(/[()]/g, '').split('/')[0];
+      const xpub = this.secret.substring(xpubIndex).replace(/[()]/g, '').split(/[/#]/)[0];
 
       const pathIndex = fpAndPath.indexOf('/');
       const path = 'm' + fpAndPath.substring(pathIndex).replace(/[hH‘’]/g, "'");

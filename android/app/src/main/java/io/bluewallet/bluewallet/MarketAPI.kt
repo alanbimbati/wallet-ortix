@@ -268,7 +268,7 @@ object MarketAPI {
             
             // First try connecting directly for fee histogram
             Log.d(TAG, "Attempting to connect directly to Electrum server for fee")
-            var success = electrumClient.connectToNextAvailable(validateCertificates = false)
+            var success = electrumClient.connectToNextAvailable()
 
             if (success) {
                 Log.i(TAG, "Connected to Electrum server: ${ElectrumClient.hardcodedPeers}")
@@ -280,7 +280,7 @@ object MarketAPI {
                 Log.e(TAG, "Failed to connect to any Electrum server on first attempt. Retrying once more.")
                 // Short delay before retry
                 delay(1000)
-                success = electrumClient.connectToNextAvailable(validateCertificates = false)
+                success = electrumClient.connectToNextAvailable()
                 
                 if (!success) {
                     Log.e(TAG, "Failed to connect to any Electrum server after retry. Fee unavailable.")

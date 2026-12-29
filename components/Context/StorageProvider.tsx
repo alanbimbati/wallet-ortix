@@ -184,6 +184,9 @@ export const StorageProvider = ({ children }: { children: React.ReactNode }) => 
     BlueApp.deleteWallet(wallet);
     removeRecentMenuItemsForWallets(new Set([wallet.getID()]));
     setWallets([...BlueApp.getWallets()]);
+  }, []);
+
+  const deleteWalletData = useCallback((wallet: TWallet) => {
     if (wallet instanceof LightningNodeWallet) {
       wallet.onDelete().catch(e => console.warn('[StorageProvider] Lightning node cleanup failed:', e?.message ?? e));
     }
@@ -212,6 +215,8 @@ export const StorageProvider = ({ children }: { children: React.ReactNode }) => 
       try {
         deleteWallet(wallet);
         await saveToDisk(true);
+        // only now: if the save fails the wallet is back at the next start, and must find its node and its swaps
+        deleteWalletData(wallet);
         triggerHapticFeedback(HapticFeedbackTypes.NotificationSuccess);
       } catch (e: unknown) {
         console.error(`handleWalletDeletion: encountered error for wallet ${walletID}`, e);
@@ -231,7 +236,7 @@ export const StorageProvider = ({ children }: { children: React.ReactNode }) => 
 
       return true;
     },
-    [deleteWallet, saveToDisk, wallets],
+    [deleteWallet, deleteWalletData, saveToDisk, wallets],
   );
 
   const resetWallets = useCallback(() => {

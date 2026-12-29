@@ -1,0 +1,9 @@
+[
+  {"nome": "LND (liblnd.so, da react-native-turbo-lnd 0.0.23)", "versione": "0.21.2-beta", "github": "lightningnetwork/lnd", "licenza": "MIT"},
+  {"nome": "Tangem SDK core (tangem-core/, libs/tangem-core-mit-3f3599b.jar)", "versione": "3f3599b", "github": "tangem/tangem-sdk-android", "licenza": "MIT"},
+  {"nome": "react-native-blue-crypto (da GitHub, non da npm)", "versione": "3cb5442425bd835e185284fbc62e84b7155bc441", "github": "BlueWallet/react-native-blue-crypto", "licenza": "MIT"},
+  {"nome": "pako (blue_modules/pako)", "versione": "2.1.0", "github": "nodeca/pako", "licenza": "MIT e Zlib"},
+  {"nome": "bc-ur (blue_modules/bc-ur)", "versione": "0.1.6", "github": "", "licenza": "MIT"},
+  {"nome": "bc-bech32 (blue_modules/bc-bech32)", "versione": "1.0.2", "github": "", "licenza": "MIT"},
+  {"nome": "payjoin-client (blue_modules/payjoin-client)", "versione": "copia nel codice", "github": "bitcoinjs/payjoin-client", "licenza": "MIT"}
+]

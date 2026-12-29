@@ -94,13 +94,16 @@ android {
         applicationId "dev.ortix.wallet"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 10
-        versionName "8.0.5"
+        versionCode 14
+        versionName "8.0.9"
         testBuildType System.getProperty('testBuildType', 'debug')
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         // Keep compatibility across react-native-capture-protection flavor changes.
         missingDimensionStrategy "react-native-capture-protection", "callbackTiramisu", "base"
     }
+
+    // the android.jar of the unit tests has no code: LaunchCleanupTest needs an empty ContextWrapper
+    testOptions.unitTests.returnDefaultValues = true
 
     lint {
         abortOnError false
@@ -186,7 +189,8 @@ dependencies {
     implementation 'org.jetbrains.kotlin:kotlin-reflect:2.2.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
     implementation 'com.madgag.spongycastle:core:1.58.0.0'
-    implementation 'com.madgag.spongycastle:prov:1.58.0.0'
+    // Wallet Ortix: prov declares junit as a runtime dependency; it is only for tests, and its EPL is not compatible with the GPL
+    implementation('com.madgag.spongycastle:prov:1.58.0.0') { exclude group: 'junit' }
     implementation 'net.i2p.crypto:eddsa:0.3.0'
     implementation 'org.chiachat:kbls:1.0.3'
     implementation 'com.ionspin.kotlin:bignum:0.3.8'
@@ -199,5 +203,34 @@ dependencies {
     implementation 'androidx.activity:activity-ktx:1.10.1'
     testImplementation 'junit:junit:4.13.2'
 }
-// Wallet Ortix: no Firebase (push via BlueWallet servers)
-// apply plugin: 'com.google.gms.google-services'
+// Keep Google service SDKs out of both production and debug dependency graphs.
+def verifyNoGoogleServices = tasks.register('verifyNoGoogleServices') {
+    group = 'verification'
+    doLast {
+        def forbidden = ['com.google.android.gms', 'com.google.firebase', 'com.android.installreferrer', 'com.google.android.play', 'com.google.mlkit'] as Set
+        ['debugRuntimeClasspath', 'releaseRuntimeClasspath'].each { name ->
+            def graph = configurations.getByName(name).incoming.resolutionResult
+            def found = graph.allComponents.findAll {
+                it.id instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier && forbidden.contains(it.id.group)
+            }
+            if (!found.empty) throw new GradleException("Forbidden Google service SDKs in ${name}: ${found*.id}")
+            def unresolved = graph.allDependencies.findAll { it instanceof org.gradle.api.artifacts.result.UnresolvedDependencyResult }
+            if (!unresolved.empty) throw new GradleException("Cannot verify ${name}: unresolved dependencies")
+        }
+        logger.lifecycle('Verified: no GMS, Firebase, Play, ML Kit or Install Referrer SDKs in Android runtime graphs')
+    }
+}
+preBuild.dependsOn(verifyNoGoogleServices)
+
+// Wallet Ortix: no test library in the release APK.
+def verifyNoTestLibraries = tasks.register('verifyNoTestLibraries') {
+    group = 'verification'
+    doLast {
+        def testOnly = ['junit', 'org.junit.jupiter', 'org.hamcrest', 'org.mockito', 'io.mockk', 'androidx.test', 'com.wix'] as Set
+        def found = configurations.releaseRuntimeClasspath.incoming.resolutionResult.allComponents.findAll {
+            it.id instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier && testOnly.contains(it.id.group)
+        }
+        if (!found.empty) throw new GradleException("Test libraries in the release APK: ${found*.id}")
+    }
+}
+preBuild.dependsOn(verifyNoTestLibraries)

@@ -7,6 +7,7 @@ import ecc from '../../blue_modules/noble_ecc';
 
 import Base43 from '../../blue_modules/base43';
 import { BlueURDecoder, decodeUR, encodeUR } from '../../blue_modules/ur';
+import { descriptorChecksum } from '../../class/descriptor-import';
 import { MultisigHDWallet } from '../../class/wallets/multisig-hd-wallet';
 import { MultisigCosigner } from '../../class/multisig-cosigner';
 import { uint8ArrayToHex } from '../../blue_modules/uint8array-extras';
@@ -2751,6 +2752,41 @@ describe('multisig-cosigner', () => {
     assert.strictEqual(cosigner.getFp(), '01EBDA7D');
   });
 
+  it('can parse URv2 account with several keys', () => {
+    // from the sparrowwallet/hummingbird tests: pkh, sh(wpkh), wpkh and the three multisig cosigner keys of one seed
+    const decoder = new BlueURDecoder();
+    decoder.receivePart(
+      'UR:CRYPTO-ACCOUNT/OEADCYEMREWYTYAOLNTAADMUTAADDLOXAXHDCLAXWMFMDEIAMECSDSEMGTVSJZCNCYGRKOWTRONTZSCHGEZOKSTSWKKSCFMKLRTAUTEYAAHDCXIEHFONURDPPFYNTAPEJPPROYPEGRDAWKGMAEWEJLSFDTSRFYBDEHCAFLMTRLBDHPAMTAADDYOYADLNCSDWYKAEYKAEYKAYCYNLYTSNYLTAADMHTAADMWTAADDLOXAXHDCLAOSTVELFEMDYYNWYDWYAIEVOSRGMAMBKLOVABDGYPDGLLDVESPSTHYSADAMHPMJEINAAHDCXNTDLLNAAEYKOYTDACYGEGWHGJSIYONPYWMCMRPWPHSVODSREROZSBYAXLUZCOXDPAMTAADDYOYADLNCSEHYKAEYKAEYKAYCYPDBSKEUYTAADMWTAADDLOXAXHDCLAXZCFXEEGDRPMOGRGWKBZCTLTTWEADKIENGRWLHTPRREMOUOLUUTQDPFBNCEDKYNFHAAHDCXJPWEVDEOGTHTTKMESWZCOLCPSAAHCFNSHKHTEHYTCLMNTEATMOTEADTLWYNNFTLOAMTAADDYOYADLNCSGHYKAEYKAEYKAYCYBTHLVYTSTAADMHTAADDLOXAXHDCLAXHHSNHDRPFTDWUOCNTILYDIBEHNECMOVDFEKPJKCLCSLASBHKPAWSADDMCMMNAHNYAAHDCXLOTEDTNDFYMYLTCLHLMTPFSADSCNHTZTAOLBNNKISTAEDEGWFMMEDREETNWMCYCNAMTAADDYOYADLFCSDPYKAYCYEMREWYTYTAADMHTAADMETAADDLOXAXHDCLAXDWKSWMZTPYTNSWTSECNBLFBAYAJKDLDECLQZZOLRSNHLJEDSGMINETYTBNAHATBYAAHDCXKKGUWSVYIMJKVWTEYTWZTYSWVENDTPMNCPASFRRYLPRNHTKBLNDRGRMKOYJTBKRPAMTAADDYOYADLOCSDYYKAEYKAEYKADYKAYCYHKRPNDDRTAADMETAADDLOXAXHDCLAOHNHFFMVSBNDSLRFGCLPFJEJYATBDPEBACNZOKOTOFXNTAOEMVSKPAOWMRYFNOTFGAAHDCXDLNBVECENTSSFSSSGYLNHKRSTOYTECRDLYADREKIRFAYBGLAHLTALSRFCAEEROBWAMTAADDYOYADLOCSDYYKAEYKAEYKAOYKAYCYHKRPNDDRGDAOGYKB',
+    );
+
+    const cosigner = new MultisigCosigner(decoder.toString());
+    assert.ok(cosigner.isValid());
+    assert.deepStrictEqual(
+      cosigner.getAllCosigners().map(cc => cc.getPath()),
+      ["m/44'/0'/0'", "m/49'/0'/0'", "m/84'/0'/0'", "m/45'", "m/48'/0'/0'/1'", "m/48'/0'/0'/2'"],
+    );
+    const nativeSegwit = cosigner.getAllCosigners().find(cc => cc.getPath() === MultisigHDWallet.PATH_NATIVE_SEGWIT);
+    assert.strictEqual(nativeSegwit.getFp(), '37B5EED4');
+    assert.ok(nativeSegwit.getXpub().startsWith('Zpub'));
+
+    const single = new MultisigCosigner(JSON.stringify([JSON.parse(decoder.toString())[5], { foo: 'bar' }]));
+    assert.ok(single.isValid());
+    assert.strictEqual(single.howManyCosignersWeHave(), 1);
+    assert.strictEqual(single.getPath(), MultisigHDWallet.PATH_NATIVE_SEGWIT);
+    assert.strictEqual(single.getXpub(), nativeSegwit.getXpub());
+    assert.strictEqual(single.getFp(), '37B5EED4');
+
+    assert.strictEqual(cosigner.getFp(), '');
+    assert.ok(!new MultisigCosigner('[]').isValid());
+    assert.ok(!new MultisigCosigner('[{"foo":"bar"}]').isValid());
+    // a key bip32 does not accept is not offered as a vault key
+    const broken = {
+      ...JSON.parse(decoder.toString())[5],
+      ExtPubKey: 'Zpub6wEDxYmXGQN97V8bBt7gQN7zkXa8znsysLfBVJ3XcwsnNcanR1rpDgMEu9dcsvPuyL66vpHmX4KwAKtZi8dAnBgyKPDqvVFRVUpDZZ2YFjL',
+    };
+    assert.ok(!new MultisigCosigner(JSON.stringify([broken, { foo: 'bar' }])).isValid());
+  });
+
   it('can parse coldcardQ json', () => {
     const coldcardQjson = require('./fixtures/coldcardQ.json');
 
@@ -3080,5 +3116,105 @@ describe('calculateFeeFromPsbt', () => {
     // unparsable parent tx must not throw (fee is computed during render), falls back to witnessUtxo
     psbt.data.inputs[0].nonWitnessUtxo = Uint8Array.of(0);
     assert.strictEqual(w.calculateFeeFromPsbt(psbt), 1000);
+  });
+});
+
+describe('multisig-wallet (script type flags)', () => {
+  const cosigners = [
+    '73C5DA0A: xpub6DkFAXWQ2dHxnMKoSBogHrw1rgNJKR4umdbnNVNTYeCGcduxWnNUHgGptqEQWPKRmeW4Zn4FHSbLMBKEWYaMDYu47Ytg6DdFnPNt8hwn5mE',
+    'B8688DF1: xpub6FQya7zGhR92giSkXpPgPHpq85nUnqabbbNuJiae1zndR3B6Nq2QCoSWBkdLF7bkifSYSNvyTfhg4KBvKyJ94HXuEaeWZsabMnTyJiPz21N',
+    '28645006: xpub6DnEBNkSJKBYPrWx37y4g5aeMWTdvqzpRqjkVZcif1qn76MbLC6ppoPJywRy99vFMYJCdVRbfpqaDHEvvkHan99G3UVVpFsXepeVXn79dHm',
+  ].join('\n');
+  const importSecret = headers => {
+    const w = new MultisigHDWallet();
+    w.setSecret('Name: t\nPolicy: 2 of 3\n' + headers + '\n\n' + cosigners);
+    return w;
+  };
+  const flags = w => [w.isNativeSegwit(), w.isWrappedSegwit(), w.isLegacy()];
+
+  it('Format overrides Derivation (#9233 vector)', () => {
+    const w = importSecret("Derivation: m/48'/0'/0'/1'\nFormat: P2WSH");
+    assert.deepStrictEqual(flags(w), [true, false, false]);
+    assert.strictEqual(w._getExternalAddressByIndex(0), 'bc1qq94le4ulmr9ugrrfcrgkq3ukvg2ylavhxpg9luu0prjcz8kcs5rsu2naka');
+  });
+
+  it('Format overrides Derivation regardless of line order', () => {
+    const w = importSecret("Format: P2WSH\nDerivation: m/48'/0'/0'/1'");
+    assert.deepStrictEqual(flags(w), [true, false, false]);
+    assert.strictEqual(w._getExternalAddressByIndex(0), 'bc1qq94le4ulmr9ugrrfcrgkq3ukvg2ylavhxpg9luu0prjcz8kcs5rsu2naka');
+  });
+
+  it('Format P2SH-P2WSH overrides native segwit Derivation', () => {
+    const w = importSecret("Derivation: m/48'/0'/0'/2'\nFormat: P2SH-P2WSH");
+    assert.deepStrictEqual(flags(w), [false, true, false]);
+    assert.strictEqual(w.getFormat(), MultisigHDWallet.FORMAT_P2SH_P2WSH);
+    assert.ok(w._getExternalAddressByIndex(0).startsWith('3'));
+  });
+
+  it('Format P2SH overrides segwit Derivation', () => {
+    const w = importSecret("Derivation: m/48'/0'/0'/2'\nFormat: P2SH");
+    assert.deepStrictEqual(flags(w), [false, false, true]);
+  });
+
+  it('script type setters are mutually exclusive', () => {
+    const w = new MultisigHDWallet();
+    w.setWrappedSegwit();
+    w.setNativeSegwit();
+    assert.deepStrictEqual(flags(w), [true, false, false]);
+    w.setLegacy();
+    assert.deepStrictEqual(flags(w), [false, false, true]);
+    w.setWrappedSegwit();
+    assert.deepStrictEqual(flags(w), [false, true, false]);
+    w.setDerivationPath("m/48'/0'/0'/2'");
+    assert.deepStrictEqual(flags(w), [true, false, false]);
+  });
+});
+
+describe('vault import: an error instead of wrong addresses', () => {
+  const pub = i => bip32.fromSeed(Buffer.alloc(32, i)).neutered().toBase58();
+  const key = (i, branch = '/0/*') => `[1234567${i}/48h/0h/0h/2h]${pub(i)}${branch}`;
+  const vault = (...keys) => new MultisigHDWallet().setSecret(`wsh(sortedmulti(2,${keys.join(',')}))`);
+  const imported = secret => {
+    const w = new MultisigHDWallet();
+    w.setSecret(secret);
+    return w;
+  };
+
+  it('refuses a vault when one of the keys cannot be read', () => {
+    expect(() => vault(key(1), `${pub(2)}/0/*`, key(3))).toThrow('Could not parse cosigner');
+  });
+
+  it('refuses a branch we do not derive', () => {
+    expect(() => vault(key(1), key(2, '/7/*'))).toThrow('Unsupported derivation');
+    expect(() => vault(key(1), key(2, '/*'))).toThrow('Unsupported derivation');
+  });
+
+  it('refuses a damaged descriptor, takes a good one', () => {
+    // from Bitcoin Core's descriptors.md
+    const core =
+      'wsh(sortedmulti(1,[6f53d49c/44h/1h/0h]tpubDDjsCRDQ9YzyaAq9rspCfq8RZFrWoBpYnLxK6sS2hS2yukqSczgcYiur8Scx4Hd5AZatxTuzMtJQJhchufv1FRFanLqUP7JHwusSSpfcEp2/0/*))';
+    expect(descriptorChecksum('raw(deadbeef)')).toBe('89f8spxm'); // BIP 380
+    expect(() => imported(`${core}#aaaaaaaa`)).toThrow('checksum');
+    const text = `wsh(sortedmulti(2,${key(1)},${key(2)}))`;
+    const w = imported(`${text}#${descriptorChecksum(text)}`);
+    expect([w.getM(), w.getN(), w.isNativeSegwit()]).toEqual([2, 2, true]);
+    expect(() => imported(`${text.replace('48h', '45h')}#${descriptorChecksum(text)}`)).toThrow('checksum');
+  });
+
+  it('gives the same addresses for every way to write the usual branches', () => {
+    const address = imported(`wsh(sortedmulti(2,${key(1)},${key(2)}))`)._getExternalAddressByIndex(0);
+    for (const branch of ['', '/<0;1>/*', '/{0,1}/*', '/**', '/1/*']) {
+      expect(imported(`wsh(sortedmulti(2,${key(1, branch)},${key(2, branch)}))`)._getExternalAddressByIndex(0)).toBe(address);
+    }
+  });
+
+  it('restores a seed whose passphrase has the separator inside', () => {
+    const original = new MultisigHDWallet();
+    original.setDerivationPath("m/48'/0'/0'/2'");
+    original.setM(1);
+    original.addCosigner(bip39.entropyToMnemonic(Buffer.alloc(16)), undefined, original.getDerivationPath(), 'my - secret - words');
+    const restored = imported(original.getSecret());
+    expect(restored.getCosignerPassphrase(1)).toBe('my - secret - words');
+    expect(restored._getExternalAddressByIndex(0)).toBe(original._getExternalAddressByIndex(0));
   });
 });

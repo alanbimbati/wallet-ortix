@@ -1,8 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
-import Clipboard from '@react-native-clipboard/clipboard';
 import React, { useCallback } from 'react';
-import { Alert, Image, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { getApplicationName, getBuildNumber, getBundleId, getUniqueIdSync, getVersion } from 'react-native-device-info';
+import { Alert, Image, Linking, StyleSheet, Text, View } from 'react-native';
+import { getApplicationName, getBuildNumber, getBundleId, getVersion } from 'react-native-device-info';
 import Icon from '@react-native-vector-icons/fontawesome6';
 
 import BlueTextCentered from '../../components/BlueTextCentered';
@@ -99,7 +98,7 @@ const About: React.FC = () => {
 
       <SettingsSection>
         <SettingsListItem title={loc.settings.about_release_notes} iconName="releaseNotes" chevron onPress={handleOnReleaseNotesPress} />
-        <SettingsListItem title={loc.settings.about_license} iconName="licensing" chevron onPress={handleOnLicensingPress} />
+        <SettingsListItem title={loc.settings.about_licenses} iconName="licensing" chevron onPress={handleOnLicensingPress} />
         <SettingsListItem
           title={loc.settings.about_selftest}
           iconName="selfTest"
@@ -121,18 +120,6 @@ const About: React.FC = () => {
           {getApplicationName()} ver {getVersion()} (build {getBuildNumber() + ' ' + branch})
         </Text>
         <Text style={[styles.footerText, { color: colors.alternativeTextColor }]}>{getBundleId()}</Text>
-        <Text style={[styles.footerText, { color: colors.alternativeTextColor }]}>Unique ID: {getUniqueIdSync()}</Text>
-        <View style={styles.copyToClipboard}>
-          <TouchableOpacity
-            accessibilityRole="button"
-            onPress={() => {
-              const stringToCopy = 'userId:' + getUniqueIdSync();
-              Clipboard.setString(stringToCopy);
-            }}
-          >
-            <Text style={[styles.copyToClipboardText, { color: colors.foregroundColor }]}>{loc.transactions.details_copy}</Text>
-          </TouchableOpacity>
-        </View>
         <BlueSpacing20 />
       </View>
     </SafeAreaScrollView>
@@ -179,12 +166,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textAlign: 'center',
     marginBottom: 4,
-  },
-  copyToClipboard: {
-    marginTop: 8,
-    alignItems: 'center',
-  },
-  copyToClipboardText: {
-    fontSize: 12,
   },
 });

@@ -1,8 +1,16 @@
 diff --git a/node_modules/react-native-notifications/lib/android/app/build.gradle b/node_modules/react-native-notifications/lib/android/app/build.gradle
-index 5ea984c..ba3f79b 100644
+index 5ea984c..62e4a2e 100644
 --- a/node_modules/react-native-notifications/lib/android/app/build.gradle
 +++ b/node_modules/react-native-notifications/lib/android/app/build.gradle
-@@ -55,6 +55,10 @@ def supportsNamespace() {
+@@ -17,7 +17,6 @@ def androidMinSdkVersion = safeExtGet('minSdkVersion', DEFAULT_MIN_SDK_VERSION)
+ def androidTargetSdkVersion = safeExtGet('targetSdkVersion', DEFAULT_COMPILE_SDK_VERSION)
+ def kotlinVersion = safeExtGet('kotlinVersion', DEFAULT_KOTLIN_VERSION)
+ def kotlinStdlib = safeExtGet('kotlinStdlib', DEFAULT_KOTLIN_STDLIB_VERSION)
+-def firebaseVersion = safeExtGet('firebaseVersion', DEFAULT_FIREBASE_MESSAGING_VERSION)
+ 
+ Object findReactNativePackageJson() {
+     def searchPath = 'node_modules/react-native/package.json'
+@@ -55,6 +54,10 @@ def supportsNamespace() {
  }
  
  android {
@@ -13,7 +21,7 @@ index 5ea984c..ba3f79b 100644
      if (supportsNamespace()) {
          namespace "com.wix.reactnativenotifications"
  
-@@ -86,7 +90,7 @@ android {
+@@ -86,7 +89,7 @@ android {
      buildTypes {
          release {
              minifyEnabled false
@@ -22,31 +30,145 @@ index 5ea984c..ba3f79b 100644
          }
          debug {
              debuggable true
+@@ -139,7 +142,6 @@ android {
+ 
+ dependencies {
+     implementation "org.jetbrains.kotlin:$kotlinStdlib:$kotlinVersion"
+-    implementation "com.google.firebase:firebase-messaging:$firebaseVersion"
+     implementation 'com.facebook.react:react-native:+'
+ 
+     // tests
+diff --git a/node_modules/react-native-notifications/lib/android/app/src/main/AndroidManifest.xml b/node_modules/react-native-notifications/lib/android/app/src/main/AndroidManifest.xml
+index 24cd226..9c357c7 100644
+--- a/node_modules/react-native-notifications/lib/android/app/src/main/AndroidManifest.xml
++++ b/node_modules/react-native-notifications/lib/android/app/src/main/AndroidManifest.xml
+@@ -10,15 +10,6 @@
+          -->
+         <service android:name=".core.ProxyService"/>
+ 
+-        <service
+-            android:name=".fcm.FcmInstanceIdListenerService"
+-            android:exported="true">
+-            <intent-filter>
+-                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+-                <action android:name="com.google.firebase.INSTANCE_ID_EVENT" />
+-            </intent-filter>
+-        </service>
+-
+         <service
+             android:name=".fcm.FcmInstanceIdRefreshHandlerService"
+             android:exported="false"
+diff --git a/node_modules/react-native-notifications/lib/android/app/src/main/AndroidManifestNew.xml b/node_modules/react-native-notifications/lib/android/app/src/main/AndroidManifestNew.xml
+index 45c25ad..8ab7fe2 100644
+--- a/node_modules/react-native-notifications/lib/android/app/src/main/AndroidManifestNew.xml
++++ b/node_modules/react-native-notifications/lib/android/app/src/main/AndroidManifestNew.xml
+@@ -9,15 +9,6 @@
+          -->
+         <service android:name=".core.ProxyService"/>
+ 
+-        <service
+-            android:name=".fcm.FcmInstanceIdListenerService"
+-            android:exported="true">
+-            <intent-filter>
+-                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+-                <action android:name="com.google.firebase.INSTANCE_ID_EVENT" />
+-            </intent-filter>
+-        </service>
+-
+         <service
+             android:name=".fcm.FcmInstanceIdRefreshHandlerService"
+             android:exported="false"
+diff --git a/node_modules/react-native-notifications/lib/android/app/src/main/java/com/wix/reactnativenotifications/RNNotificationsPackage.java b/node_modules/react-native-notifications/lib/android/app/src/main/java/com/wix/reactnativenotifications/RNNotificationsPackage.java
+index 5b7f15f..a5cc111 100644
+--- a/node_modules/react-native-notifications/lib/android/app/src/main/java/com/wix/reactnativenotifications/RNNotificationsPackage.java
++++ b/node_modules/react-native-notifications/lib/android/app/src/main/java/com/wix/reactnativenotifications/RNNotificationsPackage.java
+@@ -10,7 +10,6 @@ import com.facebook.react.ReactPackage;
+ import com.facebook.react.bridge.NativeModule;
+ import com.facebook.react.bridge.ReactApplicationContext;
+ import com.facebook.react.uimanager.ViewManager;
+-import com.google.firebase.FirebaseApp;
+ import com.wix.reactnativenotifications.core.AppLifecycleFacade;
+ import com.wix.reactnativenotifications.core.AppLifecycleFacadeHolder;
+ import com.wix.reactnativenotifications.core.InitialNotificationHolder;
+@@ -30,7 +29,6 @@ public class RNNotificationsPackage implements ReactPackage, AppLifecycleFacade.
+ 
+     public RNNotificationsPackage(Application application) {
+         mApplication = application;
+-        FirebaseApp.initializeApp(application.getApplicationContext());
+ 
+         AppLifecycleFacadeHolder.get().addVisibilityListener(this);
+         application.registerActivityLifecycleCallbacks(this);
+diff --git a/node_modules/react-native-notifications/lib/android/app/src/main/java/com/wix/reactnativenotifications/fcm/FcmInstanceIdListenerService.java b/node_modules/react-native-notifications/lib/android/app/src/main/java/com/wix/reactnativenotifications/fcm/FcmInstanceIdListenerService.java
+deleted file mode 100644
+index adea989..0000000
+--- a/node_modules/react-native-notifications/lib/android/app/src/main/java/com/wix/reactnativenotifications/fcm/FcmInstanceIdListenerService.java
++++ /dev/null
+@@ -1,34 +0,0 @@
+-package com.wix.reactnativenotifications.fcm;
+-
+-import android.os.Bundle;
+-import android.util.Log;
+-
+-import com.google.firebase.messaging.FirebaseMessagingService;
+-import com.google.firebase.messaging.RemoteMessage;
+-import com.wix.reactnativenotifications.BuildConfig;
+-import com.wix.reactnativenotifications.core.notification.IPushNotification;
+-import com.wix.reactnativenotifications.core.notification.PushNotification;
+-
+-import static com.wix.reactnativenotifications.Defs.LOGTAG;
+-
+-/**
+- * Instance-ID + token refreshing handling service. Contacts the FCM to fetch the updated token.
+- *
+- * @author amitd
+- */
+-public class FcmInstanceIdListenerService extends FirebaseMessagingService {
+-
+-    @Override
+-    public void onMessageReceived(RemoteMessage message){
+-        Bundle bundle = message.toIntent().getExtras();
+-        if(BuildConfig.DEBUG) Log.d(LOGTAG, "New message from FCM: " + bundle);
+-
+-        try {
+-            final IPushNotification notification = PushNotification.get(getApplicationContext(), bundle);
+-            notification.onReceived();
+-        } catch (IPushNotification.InvalidNotificationException e) {
+-            // An FCM message, yes - but not the kind we know how to work with.
+-            if(BuildConfig.DEBUG) Log.v(LOGTAG, "FCM message handling aborted", e);
+-        }
+-    }
+-}
 diff --git a/node_modules/react-native-notifications/lib/android/app/src/main/java/com/wix/reactnativenotifications/fcm/FcmToken.java b/node_modules/react-native-notifications/lib/android/app/src/main/java/com/wix/reactnativenotifications/fcm/FcmToken.java
-index fb1aba4..0580277 100644
+index fb1aba4..f0637ca 100644
 --- a/node_modules/react-native-notifications/lib/android/app/src/main/java/com/wix/reactnativenotifications/fcm/FcmToken.java
 +++ b/node_modules/react-native-notifications/lib/android/app/src/main/java/com/wix/reactnativenotifications/fcm/FcmToken.java
-@@ -7,6 +7,7 @@ import android.util.Log;
+@@ -7,7 +7,6 @@ import android.util.Log;
  import com.facebook.react.ReactApplication;
  import com.facebook.react.ReactInstanceManager;
  import com.facebook.react.bridge.ReactContext;
-+import com.google.firebase.FirebaseApp;
- import com.google.firebase.messaging.FirebaseMessaging;
+-import com.google.firebase.messaging.FirebaseMessaging;
  import com.wix.reactnativenotifications.BuildConfig;
  import com.wix.reactnativenotifications.core.JsIOHelper;
-@@ -72,6 +73,11 @@ public class FcmToken implements IFcmToken {
+ 
+@@ -72,28 +71,28 @@ public class FcmToken implements IFcmToken {
      }
  
      protected void refreshToken() {
-+        // Wallet Ortix ships without Firebase (no google-services.json): skip instead of crashing the app.
-+        if (FirebaseApp.getApps(mAppContext).isEmpty()) {
-+            Log.w(LOGTAG, "FirebaseApp not initialized, no push token");
-+            return;
-+        }
-         FirebaseMessaging.getInstance().getToken()
-             .addOnCompleteListener(task -> {
-                 if (!task.isSuccessful()) {
-@@ -88,12 +94,23 @@ public class FcmToken implements IFcmToken {
+-        FirebaseMessaging.getInstance().getToken()
+-            .addOnCompleteListener(task -> {
+-                if (!task.isSuccessful()) {
+-                    if (BuildConfig.DEBUG) Log.w(LOGTAG, "Fetching FCM registration token failed", task.getException());
+-                    return;
+-                }
+-                sToken = task.getResult();
+-                if (mAppContext instanceof IFcmTokenListenerApplication) {
+-                    ((IFcmTokenListenerApplication) mAppContext).onNewFCMToken(sToken);
+-                }
+-                if (BuildConfig.DEBUG) Log.i(LOGTAG, "FCM has a new token" + "=" + sToken);
+-                sendTokenToJS();
+-            });
++        // Wallet Ortix: no Firebase, so no push token. Local notifications keep working.
++        Log.w(LOGTAG, "Built without Firebase, no push token");
      }
  
      protected void sendTokenToJS() {

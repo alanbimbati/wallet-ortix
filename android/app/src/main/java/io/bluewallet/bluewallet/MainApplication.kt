@@ -175,14 +175,7 @@ class MainApplication : Application(), ReactApplication {
         
         if (shouldClear) {
             try {
-                // Clear cache directory
-                cacheDir?.let { clearDirectory(it) }
-                
-                // Clear files directory
-                filesDir?.let { clearDirectory(it) }
-                
-                // Clear external cache directory
-                externalCacheDir?.let { clearDirectory(it) }
+                dev.ortix.wallet.LaunchCleanup.clear(this)
                 
                 // Reset the flag and set a flag to show alert
                 sharedPref.edit()
@@ -190,28 +183,9 @@ class MainApplication : Application(), ReactApplication {
                     .putBoolean("shouldShowCacheClearedAlert", true)
                     .apply()
                 
-                Log.d("MainApplication", "Cache and files cleared on launch")
+                Log.d("MainApplication", "Cache cleared on launch")
             } catch (e: Exception) {
                 Log.e("MainApplication", "Error clearing files", e)
-            }
-        }
-    }
-
-    /**
-     * Recursively clear all files in a directory
-     */
-    private fun clearDirectory(dir: java.io.File) {
-        if (!dir.exists()) return
-        
-        dir.listFiles()?.forEach { file ->
-            if (file.isDirectory) {
-                clearDirectory(file)
-            }
-            try {
-                file.delete()
-                Log.d("MainApplication", "Deleted: ${file.absolutePath}")
-            } catch (e: Exception) {
-                Log.e("MainApplication", "Error deleting file: ${file.absolutePath}", e)
             }
         }
     }

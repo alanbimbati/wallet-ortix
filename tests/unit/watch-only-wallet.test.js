@@ -2,6 +2,7 @@ import assert from 'assert';
 import { Psbt } from 'bitcoinjs-lib';
 
 import { BlueURDecoder, clearUseURv1, decodeUR, encodeUR, extractSingleWorkload, setUseURv1 } from '../../blue_modules/ur';
+import { descriptorChecksum } from '../../class/descriptor-import';
 import { WatchOnlyWallet } from '../../class/wallets/watch-only-wallet';
 import { HDTaprootWallet } from '../../class/wallets/hd-taproot-wallet';
 import { uint8ArrayToHex } from '../../blue_modules/uint8array-extras';
@@ -463,6 +464,25 @@ describe('Watch only wallet', () => {
       assert.ok(w.allowMasterFingerprint());
       assert.ok(!w.useWithHardwareWalletEnabled());
     }
+  });
+
+  it('rejects tr() descriptors with a script tree instead of importing them as key-only', () => {
+    // vectors from issue #9233: key-only bc1p5cyx... is not the script-tree address bc1pdyzl...
+    const internal =
+      '[73c5da0a/86h/0h/0h]xpub6BgBgsespWvERF3LHQu6CnqdvfEvtMcQjYrcRzx53QJjSxarj2afYWcLteoGVky7D3UKDP9QyrLprQ3VCECoY49yfdDEHGCtMMj92pReUsQ/0/*';
+    const leaf =
+      'pk([73c5da0a/86h/0h/1h]xpub6BgBgsespWvEUBtu8NPpew4suu4JeuYz1ryQBqRKYk6BCN4p6nugJwXyBFjwPS93FTP4Rvkgqzhoy4ZysXh6f6jPWrjwbtG5PBzqPJghDkT/0/*)';
+    for (const descriptor of [`tr(${internal},${leaf})`, `tr(${internal},{${leaf},${leaf}})`]) {
+      const w = new WatchOnlyWallet();
+      w.setSecret(descriptor);
+      assert.ok(!w.valid(), descriptor);
+    }
+
+    const w = new WatchOnlyWallet();
+    w.setSecret(`tr(${internal})`);
+    w.init();
+    assert.ok(w.valid());
+    assert.strictEqual(w._getExternalAddressByIndex(0), 'bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr');
   });
 
   it('can import BIP86 (taproot) wallet descriptor but with zpub instead of xpub', async () => {
@@ -1206,4 +1226,20 @@ describe('BC-UR', () => {
     assert.strictEqual(index, 2);
     assert.strictEqual(total, 3);
   });
+});
+
+it('refuses a descriptor that is damaged or has a branch we do not derive', () => {
+  const key =
+    '[73c5da0a/86h/0h/0h]xpub6BgBgsespWvERF3LHQu6CnqdvfEvtMcQjYrcRzx53QJjSxarj2afYWcLteoGVky7D3UKDP9QyrLprQ3VCECoY49yfdDEHGCtMMj92pReUsQ';
+  const imported = secret => {
+    const w = new WatchOnlyWallet();
+    w.setSecret(secret);
+    return w;
+  };
+  expect(imported(`tr(${key}/7/*)`).valid()).toBe(false);
+  expect(imported(`tr(${key}/0/*)#aaaaaaaa`).valid()).toBe(false);
+  for (const text of [`tr(${key})`, `tr(${key}/0/*)`, `tr(${key}/<0;1>/*)`]) {
+    expect(imported(text).valid()).toBe(true);
+    expect(imported(`${text}#${descriptorChecksum(text)}`).valid()).toBe(true);
+  }
 });

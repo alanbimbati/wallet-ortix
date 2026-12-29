@@ -11,6 +11,7 @@ import * as mn from 'electrum-mnemonic';
 import * as BlueElectrum from '../../blue_modules/BlueElectrum';
 import ecc from '../../blue_modules/noble_ecc';
 import { decodeUR } from '../../blue_modules/ur';
+import { isDescriptorDamaged, isUsualBranch } from '../descriptor-import';
 import { AbstractHDElectrumWallet } from './abstract-hd-electrum-wallet';
 import { CreateTransactionResult, CreateTransactionTarget, CreateTransactionUtxo } from './types';
 import {
@@ -105,14 +106,20 @@ export class MultisigHDWallet extends AbstractHDElectrumWallet {
 
   setWrappedSegwit() {
     this._isWrappedSegwit = true;
+    this._isNativeSegwit = false;
+    this._isLegacy = false;
   }
 
   setNativeSegwit() {
     this._isNativeSegwit = true;
+    this._isWrappedSegwit = false;
+    this._isLegacy = false;
   }
 
   setLegacy() {
     this._isLegacy = true;
+    this._isNativeSegwit = false;
+    this._isWrappedSegwit = false;
   }
 
   setM(m: number) {
@@ -158,16 +165,14 @@ export class MultisigHDWallet extends AbstractHDElectrumWallet {
     this._derivationPath = path;
     switch (this._derivationPath) {
       case "m/48'/0'/0'/2'":
-        this._isNativeSegwit = true;
+        this.setNativeSegwit();
         break;
       case "m/48'/0'/0'/1'":
-        this._isWrappedSegwit = true;
+        this.setWrappedSegwit();
         break;
       case "m/45'":
-        this._isLegacy = true;
-        break;
       case "m/44'":
-        this._isLegacy = true;
+        this.setLegacy();
         break;
     }
   }
@@ -600,6 +605,7 @@ export class MultisigHDWallet extends AbstractHDElectrumWallet {
 
     // coldcard & cobo txt format:
     let customPathForCurrentCosigner: string | undefined;
+    let format: string | undefined;
     for (const line of secret.split('\n')) {
       const [key, ...valueParts] = line.split(':');
       const value = valueParts.join(':');
@@ -617,18 +623,7 @@ export class MultisigHDWallet extends AbstractHDElectrumWallet {
           break;
 
         case 'Format':
-          switch (value.trim()) {
-            case MultisigHDWallet.FORMAT_P2WSH.toUpperCase():
-              this.setNativeSegwit();
-              break;
-            case MultisigHDWallet.FORMAT_P2SH_P2WSH.toUpperCase():
-            case MultisigHDWallet.FORMAT_P2SH_P2WSH_ALT.toUpperCase():
-              this.setWrappedSegwit();
-              break;
-            case MultisigHDWallet.FORMAT_P2SH.toUpperCase():
-              this.setLegacy();
-              break;
-          }
+          format = value.trim();
           break;
 
         default:
@@ -638,7 +633,8 @@ export class MultisigHDWallet extends AbstractHDElectrumWallet {
           } else if (key.replace('#', '').trim() === 'derivation') {
             customPathForCurrentCosigner = value.trim();
           } else if (key === 'seed') {
-            const [rawSeed, passphrase] = value.split(' - ');
+            const [rawSeed, ...rest] = value.split(' - ');
+            const passphrase = rest.length ? rest.join(' - ') : undefined; // it may have the separator inside
             const seed = rawSeed.trim();
             let fingerprint: string | undefined;
             if (seed.startsWith(ELECTRUM_SEED_PREFIX)) {
@@ -650,6 +646,20 @@ export class MultisigHDWallet extends AbstractHDElectrumWallet {
           }
           break;
       }
+    }
+
+    // Format is explicit, so it wins over Derivation regardless of line order
+    switch (format) {
+      case MultisigHDWallet.FORMAT_P2WSH.toUpperCase():
+        this.setNativeSegwit();
+        break;
+      case MultisigHDWallet.FORMAT_P2SH_P2WSH.toUpperCase():
+      case MultisigHDWallet.FORMAT_P2SH_P2WSH_ALT.toUpperCase():
+        this.setWrappedSegwit();
+        break;
+      case MultisigHDWallet.FORMAT_P2SH.toUpperCase():
+        this.setLegacy();
+        break;
     }
 
     // is it wallet descriptor?
@@ -669,8 +679,9 @@ export class MultisigHDWallet extends AbstractHDElectrumWallet {
         this.setLegacy();
       }
 
-      const s2 = json.descriptor.substr(json.descriptor.indexOf('sortedmulti(') + 12);
-      const s3 = s2.split(',');
+      if (isDescriptorDamaged(json.descriptor)) throw new Error('Wrong descriptor checksum');
+      const s2 = json.descriptor.replaceAll('{0,1}', '<0;1>').substr(json.descriptor.indexOf('sortedmulti(') + 12);
+      const s3 = s2.split(/\)\s*(?:#|\n|$)/)[0].split(','); // a BSMS file has more lines after the descriptor
       const M = parseInt(s3[0], 10);
       if (M) this.setM(M);
 
@@ -686,6 +697,7 @@ export class MultisigHDWallet extends AbstractHDElectrumWallet {
             path = 'm/0';
           }
           let xpub = m[2];
+          if (!isUsualBranch(xpub.split('\n')[0])) throw new Error('Unsupported derivation in a descriptor');
           if (xpub.indexOf('/') !== -1) {
             xpub = xpub.substr(0, xpub.indexOf('/'));
           }
@@ -695,6 +707,11 @@ export class MultisigHDWallet extends AbstractHDElectrumWallet {
 
           this.addCosigner(xpub, hexFingerprint.toUpperCase(), path);
         }
+      }
+
+      if (this.getN() > 0 && this.getN() !== s3.length - 1) {
+        // a vault without one of its keys has other addresses
+        throw new Error('Could not parse cosigner in a descriptor');
       }
 
       if (this.getN() === 0) {

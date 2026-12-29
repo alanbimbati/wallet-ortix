@@ -486,7 +486,7 @@ describe('temporary export cleanup', () => {
         return [{ error: null }];
       });
     jest.spyOn(Date, 'now').mockReturnValue(1_793_619_200_000);
-    const firstPath = '/mock/Caches/bluewallet-export-1793619200000-sample.csv';
+    const firstPath = '/mock/Caches/wallet-exports/bluewallet-export-1793619200000-sample.csv';
     RNFS.__mockFsHelpers.setExists(firstPath);
 
     const first = writeFileAndExport('sample.csv', 'first', share);
@@ -508,8 +508,8 @@ describe('temporary export cleanup', () => {
 
   it('removes all leftover BlueWallet export files from the cache', async () => {
     const now = Date.UTC(2026, 10, 2, 12);
-    const stalePath = '/mock/Caches/bluewallet-export-1-old.csv';
-    const freshPath = '/mock/Caches/bluewallet-export-2-fresh.jsonl';
+    const stalePath = '/mock/Caches/wallet-exports/bluewallet-export-1-old.csv';
+    const freshPath = '/mock/Caches/wallet-exports/bluewallet-export-2-fresh.jsonl';
     const unrelatedPath = '/mock/Caches/other-app-file.csv';
     for (const filePath of [stalePath, freshPath, unrelatedPath]) RNFS.__mockFsHelpers.setExists(filePath);
     RNFS.readDir.mockResolvedValue([
@@ -540,7 +540,7 @@ describe('temporary export cleanup', () => {
 
   it('removes a partially written temporary file when export writing fails', async () => {
     const now = 1_793_619_200_000;
-    const temporaryPath = `/mock/Caches/bluewallet-export-${now}-sample-accounting.csv`;
+    const temporaryPath = `/mock/Caches/wallet-exports/bluewallet-export-${now}-sample-accounting.csv`;
     jest.spyOn(Date, 'now').mockReturnValue(now);
     jest.spyOn(console, 'error').mockImplementation(() => {});
     RNFS.__mockFsHelpers.setExists(temporaryPath);

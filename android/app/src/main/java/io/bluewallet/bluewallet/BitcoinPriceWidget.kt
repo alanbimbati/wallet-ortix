@@ -14,6 +14,15 @@ class BitcoinPriceWidget : AppWidgetProvider() {
     companion object {
         private const val TAG = "BitcoinPriceWidget"
         private const val SHARED_PREF_NAME = "group.io.bluewallet.bluewallet"
+        const val PRICE_TIME_KEY = "previous_price_time"
+
+        /** When the stored price was fetched, with the date if not today. Null if unknown: never show it as of now. */
+        fun updatedAt(fetched: Long, now: Long = System.currentTimeMillis()): String? {
+            if (fetched <= 0) return null
+            val day = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US)
+            val pattern = if (day.format(java.util.Date(fetched)) == day.format(java.util.Date(now))) "hh:mm a" else "d MMM, hh:mm a"
+            return java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).format(java.util.Date(fetched))
+        }
         
         fun updateNetworkStatus(context: Context, appWidgetIds: IntArray) {
             val isNetworkAvailable = NetworkUtils.isNetworkAvailable(context)
@@ -62,13 +71,12 @@ class BitcoinPriceWidget : AppWidgetProvider() {
 
                     if (parsedCached != null) {
                         views.setViewVisibility(R.id.price_value, View.VISIBLE)
-                        views.setViewVisibility(R.id.last_updated_label, View.VISIBLE)
-                        views.setViewVisibility(R.id.last_updated_time, View.VISIBLE)
+                        val fetched = updatedAt(sharedPref.getLong(PRICE_TIME_KEY, 0))
+                        val visibility = if (fetched != null) View.VISIBLE else View.GONE
+                        views.setViewVisibility(R.id.last_updated_label, visibility)
+                        views.setViewVisibility(R.id.last_updated_time, visibility)
                         views.setTextViewText(R.id.price_value, currencyFormat.format(parsedCached))
-                        views.setTextViewText(
-                            R.id.last_updated_time,
-                            java.text.SimpleDateFormat("hh:mm a", java.util.Locale.getDefault()).format(java.util.Date())
-                        )
+                        views.setTextViewText(R.id.last_updated_time, fetched ?: "")
                     } else {
                         // If parsing fails, show loading state
                         views.setViewVisibility(R.id.price_value, View.GONE)

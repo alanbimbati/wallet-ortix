@@ -44,7 +44,7 @@ export function ensureArkNotificationChannel(): void {
   // headless runs do not register a second channel under a different name.
   Notifications.setNotificationChannel({
     channelId: ANDROID_NOTIFICATION_CHANNEL_ID,
-    name: 'BlueWallet notifications',
+    name: 'Ortix Wallet notifications',
     description: 'Notifications about incoming payments',
     importance: 4,
     enableVibration: true,
